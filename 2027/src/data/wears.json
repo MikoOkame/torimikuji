@@ -1,0 +1,10 @@
+{
+  "読み方": "鳥みくじの五羽。書いていない部位は体・くちばし・足が 1、付属物はなし。scale は大きさ（ヤマガラ＝1。体重の比の三乗根）。直したら tools/send.py tori-mikuji で写す",
+  "wears": {
+    "yamagara": {"name": "ヤマガラ", "scale": 1},
+    "suzume": {"name": "スズメ", "scale": 1.12},
+    "uso": {"name": "ウソ", "scale": 1.17},
+    "shimaenaga": {"name": "シマエナガ", "scale": 0.78, "body": 4},
+    "mejiro": {"name": "メジロ", "scale": 0.86}
+  }
+}

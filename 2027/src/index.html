@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a5788">
+<title>鳥みくじ -ToriMikuji-</title>
+<!--@ogp-->
+<!--
+  鳥みくじ -ToriMikuji-（2026-12-31）
+  昔のヤマガラのおみくじ芸を、N の鳥でやる。鳥を選ぶ → 五円玉を渡す → 鳥が社から引いてくる → くじを開く → 枝に結ぶ。
+
+  ・単体 HTML。three.js 0.160・鳥のモデルと皮・書体（Shippori Mincho B1、SIL OFL 1.1）を埋め込んでいるので通信なしで動く。
+  ・元は claude-sandbox の omikuji/。このファイルは node omikuji/tools/build.mjs で作る。手で直さない。
+  ・画面とくじの文は全部 omikuji/src/data/fumi.json。
+  ・コードは最初の <script>（関数 ToriMikuji）。その下の <script> は素材と three.js（長い行）なので読まなくていい。
+  ・半透明の絵（雪・影・光）は画素を直接書き、RGB は一色に固定してアルファだけ変える（iPhone の虹色の点々よけ）。
+-->
+<style>
+@font-face{font-family:"Miku";font-weight:500;src:url(data:font/woff2;base64,{{font500}}) format("woff2")}
+@font-face{font-family:"Miku";font-weight:800;src:url(data:font/woff2;base64,{{font800}}) format("woff2")}
+:root{
+  --min:"Miku","Shippori Mincho B1","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;
+  --paper:#faf3e3; --ink:#33262b; --shu:#b23a2a;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#4a5788;color:#fff8ea;overflow:hidden;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;font-family:var(--min);font-weight:500}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;padding:0;touch-action:manipulation}
+[hidden]{display:none!important}
+.off{opacity:0!important;pointer-events:none!important;visibility:hidden;transition:opacity .35s,visibility 0s .35s!important}
+
+#title{position:fixed;margin:0;top:calc(var(--st) + 5.2vh);right:max(6.5vw,calc(50vw - 46vh));writing-mode:vertical-rl;font-weight:800;font-size:min(14.5vw,8.6vh);line-height:1;letter-spacing:.1em;
+  text-shadow:0 0 .5em rgba(48,54,100,.55);pointer-events:none;transition:opacity .8s}
+#title small{display:block;font-weight:500;font-size:.2em;letter-spacing:.42em;margin-right:.9em;padding-top:.5em;opacity:.92}
+
+#say{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 5.2vh);margin:0;text-align:center;font-size:clamp(17px,2.5vh,25px);letter-spacing:.2em;text-indent:.2em;color:#352a44;font-weight:800;
+  text-shadow:0 0 .45em rgba(240,236,250,.95),0 0 .9em rgba(240,236,250,.8);pointer-events:none;transition:opacity .5s}
+
+/* 鳥に触れる所：絵の上に重ねた、見えないボタン */
+#hits button{position:fixed;transform:translate(-50%,-50%)}
+#hits button:focus-visible,#touch:focus-visible{outline:2px solid #fff3d2;outline-offset:-4px}
+#hits.off{display:none}
+#touch{position:fixed;inset:0;width:100%;height:100%}
+
+/* 札：紙に朱の細い枠 */
+.fuda{position:relative;padding:.82em 1.35em .78em 1.5em;background:var(--paper);color:var(--ink);font-size:clamp(16px,2.25vh,21px);letter-spacing:.16em;line-height:1;white-space:nowrap;box-shadow:0 .16em 0 rgba(58,48,88,.3)}
+.fuda::before{content:"";position:absolute;inset:4px;border:1px solid var(--shu);opacity:.62}
+.fuda:active{transform:translateY(.1em);box-shadow:0 .04em 0 rgba(58,48,88,.3)}
+.fuda:focus-visible{outline:2px solid var(--shu);outline-offset:3px}
+#acts{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 3.4vh);display:flex;justify-content:center;gap:16px;transition:opacity .5s}
+
+#snd{position:fixed;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(var(--st) + 4px);padding:12px;font-size:14px;letter-spacing:.12em;opacity:.85;text-shadow:0 0 .6em rgba(38,42,84,.9)}
+
+#photo{position:fixed;inset:0;background:#e4dccb;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;padding:calc(var(--st) + 2.4vh) 5vw calc(var(--sb) + 2.6vh)}
+#photo img{display:block;min-height:0;max-width:100%;max-height:min(74vh,125vw);flex:0 1 auto;box-shadow:0 .3em 1.2em rgba(70,50,60,.28);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#photo p{margin:0;font-size:15px;letter-spacing:.2em}
+#photo div{display:flex;gap:16px}
+
+#veil{position:fixed;inset:0;background:#4a5788;transition:opacity .9s;pointer-events:none;display:grid;place-items:center;text-align:center;padding:2em;line-height:2}
+@media (min-aspect-ratio:95/100){ #title{font-size:min(9vw,11vh)} #acts{right:50%} }   /* 横長はくじが右なので、ボタンは鳥の側に置く */
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<h1 id="title"></h1>
+<p id="say" class="off" aria-live="polite"></p>
+<div id="hits" class="off"></div>
+<button id="touch" hidden></button>
+<div id="acts" class="off"><button id="bImg" class="fuda"></button><button id="bTie" class="fuda"></button></div>
+<button id="snd"></button>
+<div id="photo" hidden><img id="shot" alt=""><p id="hold"></p><div><button id="bShare" class="fuda"></button><button id="bClose" class="fuda"></button></div></div>
+<div id="veil"></div>
+<script>
+<!--@js-->
+</script>
+<script>window.__DATA = {{data}};</script>
+<script>{{three}}</script>
+<script>ToriMikuji(window.__DATA);</script>
+</body>
+</html>

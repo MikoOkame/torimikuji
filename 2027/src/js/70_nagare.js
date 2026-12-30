@@ -1,0 +1,120 @@
+/* =====================================================================
+   流れ：選ぶ → 渡す → 引いてくる → 開く → 結ぶ
+   ===================================================================== */
+const HOME = {};                                          // 枝の五羽
+let STATE = 'boot', TAP = null, NOW = null;               // NOW：いま進んでいる一回分 {id, b, mates, un, rec, again}
+
+/* ---- 画面に掲げるくじ。場所は画面の割合で持ち、毎フレーム、カメラに合わせて置き直す ---- */
+const GA = {on:false, k:1, p:v3(), q:new QT(), s:1, x:0, y:0, h:.5, rate:null, tilt:0, sway:1};
+function kakageru(){
+  if (!GA.on) return; const D = CAM.d*(GA.rate || 1) + (GA.rate ? 0 : .17), sc = GA.h*D*TANV*2/PH, p = fromScreen(GA.x, GA.y, D), t = CLK.t, w = GA.sway;
+  const q = camera.quaternion.clone().multiply(new QT().setFromEuler(new THREE.Euler(Math.sin(t*.9)*.03*w, Math.sin(t*.7 + 1)*.055*w, GA.tilt + Math.sin(t*.8 + 2)*.012*w)));
+  if (GA.k >= 1){ kuji.g.position.copy(p); kuji.g.quaternion.copy(q); kuji.g.scale.setScalar(sc); }
+  else { kuji.g.position.lerpVectors(GA.p, p, GA.k); kuji.g.position.y += Math.sin(GA.k*Math.PI)*.05; kuji.g.quaternion.slerpQuaternions(GA.q, q, GA.k); kuji.g.scale.setScalar(lerp(GA.s, sc, GA.k)); }
+}
+function ageru(sec){ hanasu(); GA.p.copy(kuji.g.position); GA.q.copy(kuji.g.quaternion); GA.s = kuji.g.scale.y; GA.on = true; GA.k = 0; return tween(sec, k=>{ GA.k = k; }); }
+
+/* ---- 結果の構図：縦長はくじが上で鳥が下、横長はくじが右で鳥が左 ---- */
+const yoko = ()=>CAM.aspect >= .95;
+function kekkaShot(c, A = CAM.aspect){
+  const s = c.b.s*(c.mates.length ? 1.04 : 1), wide = SCRIPT[c.id].wide;
+  if (A < .95){ const h = Math.min(.665, 1.62*A); return {cam:{at:v3(0, 0, MARK.z), h:Math.max(1.30*s, (wide + .02)/A*.94), w:0, yaw:0, el:.05, oy:-.392, ox:0}, ga:{x:0, y:1 - 2*(.032 + h/2), h, rate:null, tilt:0}}; }
+  const w = c.mates.length ? wide*1.9 : .92*s; return {cam:{at:v3(0, 0, MARK.z), h:Math.max(.62*s, w/A), w:0, yaw:0, el:.05, oy:-.27, ox:-.19}, ga:{x:.80*Math.min(1, 1/A)*.62, y:.045, h:.86, rate:.40, tilt:0}};
+}
+const markShot = c=>({at:v3(0, .13*c.b.s, MARK.z), w:SCRIPT[c.id].wide, h:.74, yaw:0, el:.028, oy:yoko() ? -.13 : -.215, ox:0});
+SHOT.home = {at:v3(0, 1.17, .9), w:1.30, h:2.3, yaw:0, el:.012, oy:-.055, ox:0};
+const shaShot = c=>({at:v3(0, .29, -1.50), w:c.mates.length ? .92 : .70, h:1.02, yaw:c.mates.length ? .56 : .52, el:.15, oy:-.075, ox:0});   // 門松と鳥居の柱が入らない向き
+
+/* ---- 触れるのを待つ／早送り ---- */
+const fureru = ()=>new Promise(r=>{ CLK.speed = 1; TAP = r; });
+function touched(){ SND.init(); if (TAP){ const r = TAP; TAP = null; r(); } else if (STATE === 'trip') CLK.speed = 3.2; }
+
+/* ---- 結び目 ---- */
+const musubi = new Map();
+function slotOf(rec){ return EDA.slots[SAVE.log.indexOf(rec)%EDA.slots.length]; }
+function musubu(rec, pop = false){
+  for (const [r, g] of musubi) if (r === rec || slotOf(r) === slotOf(rec)){ EDA.g.remove(g); musubi.delete(r); }
+  const q = slotOf(rec), i = SAVE.log.indexOf(rec), g = makeKnot(q.r); g.position.copy(q.p); g.rotation.z = (hash(i*3 + 1) - .5)*.35; g.rotation.y = (hash(i*3 + 2) - .5)*.5; EDA.g.add(g); musubi.set(rec, g); g.userData.ph = i*1.7;
+  if (pop) tween(.42, k=>g.scale.setScalar(Math.max(.01, k)), back); return g;
+}
+onTick(()=>{ for (const g of musubi.values()) g.children[0].rotation.x = Math.sin(CLK.t*1.6 + g.userData.ph)*.10; });
+
+/* ---- 選ぶ ---- */
+async function erabu(id){
+  if (STATE !== 'home') return; STATE = 'trip'; SND.init(); UI.home(false);
+  const b = HOME[id], rec = SAVE.of(id), c = NOW = {id, b, mates:[], rec, again:!!rec, un:rec ? rec.un : 0}; b.free = false; b.face(); b.eye = null; EDA.tags[id].userData.kv = 1.6;
+  if (rec) return mouIchido(c);
+  b.play('hop_big', {loop:false, fade:.06}); await wait(.34); camGo(markShot(c), 1.5); await SCRIPT[id].kuru(c);
+  /* 渡す */
+  STATE = 'coin'; await Promise.all([coinCome(b.s), wait(.35).then(()=>UI.say(FUMI.say.coin))]); await fureru(); UI.say(null); STATE = 'trip';
+  c.un = draw(); c.rec = SAVE.add(id, c.un); prepare(c);                                    // くじは渡した時に決まる。途中で閉じても、同じくじが残る
+  await SCRIPT[id].uke(c);
+  /* 社へ */
+  camFollow(b, markShot(c), shaShot(c), MARK.z, POS.mae(b.s).z); await SCRIPT[id].hiku(c); camFollow(b, markShot(c), shaShot(c), MARK.z, POS.mae(b.s).z, .30); await SCRIPT[id].kaeru(c); narabu(c);
+  /* 開く */
+  for (const q of minna(c)) q.face(-.30, 0, 0, 10); await wait(.16); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1; SND.kami(1); await ageru(.62); for (const q of minna(c)) q.face(.30, 0, 0, 6);
+  STATE = 'open'; UI.say(FUMI.say.open); await fureru(); UI.say(null); STATE = 'result'; await hiraku(c);
+}
+// 紙に刷る。裏は、畳んでいる間ずっと見えているので地紋だけ。ウソが直した裏は、表を開いてから刷る（uragaki）
+const uragaki = c=>{ const u = kuji.tex[1]; drawKuji(u.image, c.id, DAIKICHI, c.rec.day, {naoshi:c.un}); u.needsUpdate = true; };
+function prepare(c){
+  const [f, u] = kuji.tex, uso = c.id === 'uso', nao = uso && c.un !== DAIKICHI, day = c.rec.day; c.naosu = nao;
+  drawKuji(f.image, c.id, c.un, day, {mae:nao}); drawUra(u.image); f.needsUpdate = u.needsUpdate = true; kuji.kakusu(true);
+}
+async function hiraku(c){
+  kuji.kakusu(false); UI.onoff(false);                                        // くじの角に重なるので、開いている間は引っこめる
+  const {cam, ga} = kekkaShot(c); camGo(cam, 1.15); const a = {x:GA.x, y:GA.y, h:GA.h, f:kuji.fold, r:GA.rate}; if (ga.rate){ GA.rate = (CAM.d + .17)/CAM.d; a.r = GA.rate; } let n = 0;
+  await tween(1.05, (k, t)=>{ GA.x = lerp(a.x, ga.x, k); GA.y = lerp(a.y, ga.y, k); GA.h = lerp(a.h, ga.h, k); if (ga.rate) GA.rate = lerp(a.r, ga.rate, k); const q = sstep(.05, .92, t), m = Math.floor(q*6.99); if (m > n){ n = m; SND.kami(2, m); } kuji.set(a.f*(1 - q)); if (!(c.naosu && c.again)) kuji.flip = Math.PI*(1 - sstep(.04, .46, t)); });
+  if (c.naosu && !c.again){ uragaki(c); await naosu(c); }
+  yorokobu(c, c.id === 'uso' ? DAIKICHI : c.un); await wait(.7); if (NOW === c) UI.acts(true, c);
+}
+
+// 連れがいる鳥は、開く前に横へ並び直す
+const NARABI = {suzume:[0, -.218, .222], mejiro:[-.088, .088]};
+function narabu(c){ const X = NARABI[c.id]; if (X) minna(c).forEach(async (b, i)=>{ await wait(.12 + i*.09); await b.hop(v3(X[i], 0, MARK.z - (i ? .02 : 0)), {sec:.32, yaw:c.mates.length > 1 ? [0, .16, -.16][i] : 0}); b.play('idle'); }); }
+
+/* ---- ウソが、引いたくじを裏返す ---- */
+async function naosu(c){
+  const b = c.b, side = yoko(); b.face(.62, side ? .7 : 0, 0, 6); await wait(1.05); b.eye = 'flat'; await wait(.55); b.face(0, 0, 0, 9); await wait(.30); b.eye = 'cool'; await wait(.45);
+  const kaesu = async ()=>{ SND.kami(5); await wait(.05); SND.kami(3); fly.burst('kin', kuji.g.localToWorld(v3(0, -.05, .02)), 16, {wide:.20*kuji.g.scale.x, up:.10, size:kuji.g.scale.x*.62}); await tween(.62, k=>{ kuji.flip = Math.PI*k; }, back); };
+  if (side){ await b.hop(MARK, {sec:.30, yaw:1.15}); b.play('peck', {loop:false, fade:.06, speed:2.2}); b.face(.55, 0, 0, 14); await wait(.24); await kaesu(); b.eye = 'cool'; await b.hop(MARK, {sec:.30, yaw:0}); }
+  else {
+    await b.hop(MARK, {sec:.32, yaw:Math.PI - .55}); b.face(.55, 0, 0, 12); const y = kuji.g.localToWorld(v3(0, -PH*.47, 0)).y - .205*b.s, z0 = MARK.z; b.play('hop_big', {loop:false, fade:.05, speed:.95}); let hit = false, P = null;
+    await tween(.54, (_, k)=>{ b.g.position.y = Math.sin(k*Math.PI)*Math.max(.02, y - .03); b.g.position.z = z0 - Math.sin(k*Math.PI)*.05; if (k > .46 && !hit){ hit = true; b.face(-.2, 0, 0, 40); P = kaesu(); } }); b.g.position.copy(MARK); b.play('idle'); SND.step(b.s); b.face(); await P; await b.hop(MARK, {sec:.32, yaw:0});
+  }
+  b.play('idle'); b.eye = null;
+}
+
+/* ---- 運勢ごとの、鳥のようす ---- */
+const YOSU = {大吉:{clip:'sing_hop', eye:'smile'}, 中吉:{clip:'sing', eye:'smile'}, 小吉:{clip:'idle', eye:null, f:[.05, 0, .32]}, 吉:{clip:'idle', eye:'smile', f:[.05, 0, 0]}, 末吉:{clip:'sit', eye:'half', f:[0, 0, 0]}, 凶:{clip:'idle', eye:'sad', f:[-.42, 0, 0]}};
+function yorokobu(c, un){
+  const u = UN[un].name, y = YOSU[u], live = ()=>NOW === c && STATE === 'result'; if (u === '大吉') for (let i = 0; i < 5; i++) wait(i*.34).then(()=>{ if (live()) fly.burst('kin', fromScreen(yoko() ? -.35 : 0, 1.06, CAM.d*.82), 14, {wide:yoko() ? .34 : .30, size:CAM.d*.82/2}); });
+  minna(c).forEach(async (b, i)=>{ b.face(); await wait(i*.13); if (!live()) return;
+    if (u === '凶'){ await b.once('struggle', {sec:.8}); if (!live()) return; } else if (u === '中吉'){ await b.once('hop_big', {sec:.42}); if (live()) await b.once('hop_big', {sec:.42}); if (!live()) return; } else if (u === '吉'){ await unazuku(b, 2); if (!live()) return; } else if (u === '小吉'){ await b.once('hop', {sec:.38}); if (!live()) return; }
+    b.eye = c.id === 'uso' && u === '大吉' ? 'cool' : y.eye; b.play(y.clip, {fade:.2}); if (y.f) b.face(y.f[0], y.f[1], y.f[2]*(i%2 ? -1 : 1), 5); });
+}
+
+/* ---- きょう引いたくじを、もう一度見る ---- */
+async function mouIchido(c){
+  prepare(c); if (c.naosu) uragaki(c); const k = musubi.get(c.rec), from = k ? k.position.clone() : HOME[c.id].tip.getWorldPosition(v3()); STATE = 'trip'; if (k){ EDA.g.remove(k); musubi.delete(c.rec); fly.burst('yuki', from, 8); } SND.kami(4);
+  kuji.set(1); kuji.flip = Math.PI; HOLD.mode = null; scene.attach(kuji.g); kuji.g.visible = true; kuji.g.position.copy(from); kuji.g.rotation.set(0, 0, 0); kuji.g.scale.setScalar(.35);
+  camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1; const A = ageru(1.15); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
+}
+
+/* ---- 枝に結ぶ ---- */
+async function musubiHe(){
+  const c = NOW; if (!c || STATE !== 'result') return; STATE = 'trip'; UI.acts(false); const rec = c.rec, q = slotOf(rec);
+  for (const b of minna(c)){ b.eye = null; b.face(); b.play('idle'); }
+  /* 細く畳む → 枝へ → 巻く */
+  SND.kami(4); GA.sway = 0; camGo({at:v3(clamp(q.p.x, -.42, .42), q.p.y - .03, q.p.z), w:.74, h:.90, yaw:0, el:.02, oy:0, ox:0}, 1.15); const h0 = GA.h; await tween(.42, k=>{ kuji.set(k*.985); GA.h = lerp(h0, h0*.55, k); });
+  GA.on = false; const g = kuji.g, p0 = g.position.clone(), q0 = g.quaternion.clone(), s0 = g.scale.x, e = q.p.clone().add(v3(0, 0, q.r + .02));
+  const home = Promise.all([(async ()=>{ await wait(.15); await c.b.fly(EDA.perch[c.id].p, {sec:1.05, yaw:EDA.perch[c.id].yaw, land:.65, arc:.12}); c.b.air = true; })(), ...c.mates.map(async (m, i)=>{ await wait(.35 + i*.2); await m.fly(v3((i%2 ? 1 : -1)*2.0, 1.5 + i*.2, 2.4), {sec:1.1, yaw:(i%2 ? 1 : -1)*1.3, arc:.1, land:.3}); m.gone(); })]);
+  await tween(.80, (k, t)=>{ g.position.lerpVectors(p0, e, k); g.position.y += Math.sin(t*Math.PI)*.10; g.quaternion.slerpQuaternions(q0, new QT().setFromEuler(new THREE.Euler(0, 0, Math.PI/2)), k); g.scale.set(lerp(s0, .30, k), lerp(s0, .24, k), lerp(s0, .24, k)); });
+  SND.kami(4); await tween(.34, k=>{ const a = k*TAU*1.25; g.position.set(e.x, q.p.y + Math.sin(a)*(q.r + .02), q.p.z + Math.cos(a)*(q.r + .02)); g.rotation.set(-a, 0, Math.PI/2); g.scale.multiplyScalar(.97); });
+  g.visible = false; SAVE.tie(rec); musubu(rec, true); SND.kami(5); fly.burst('yuki', q.p, 12, {wide:.07}); fly.burst('ume', q.p.clone().add(v3(0, .06, .04)), 5, {wide:.12}); fuda(c.id);
+  await wait(.45); await Promise.all([home, camGo(SHOT.home, 1.15)]); NOW = null; ieHe();
+}
+function fuda(id, kick = true){ const r = SAVE.of(id); EDA.mark(id, r ? (id === 'uso' ? DAIKICHI : r.un) : null); if (kick && r) EDA.tags[id].userData.kv = 2.2; }
+
+/* ---- 枝の前 ---- */
+function ieHe(){ STATE = 'home'; CLK.speed = 1; for (const id of IDS){ HOME[id].free = true; HOME[id].nextIdle = Math.min(HOME[id].nextIdle, 4); } camSet(SHOT.home); UI.home(true); }

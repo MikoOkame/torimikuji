@@ -1,0 +1,46 @@
+// 鳥みくじを1枚の HTML にまとめる：node omikuji/tools/build.mjs [--url 公開先の URL]
+//   src/index.html の <!--@js--> に src/js/*.js を名前の順でつなげて入れ、{{…}} を素材に置き換える。
+//   出力は ../prototypes/tori-mikuji.html（単体で動く。通信なし）。
+//   --url を付けると、SNS の札（OGP）の行を入れ、omikuji/ogp.png を公開先の ogp.png として指す。
+// 直すのは src/ の中だけ。prototypes/tori-mikuji.html は手で編集しない。鳥（assets/bird/ と 04_bird_v2.js・wears.json）は birds の写しなので birds で直す。
+// src/js/00_tools.js で関数 ToriMikuji が開き、99_boot.js の最後の } で閉じる。ファイルは全部その中身（04_bird_v2.js だけは birds の写しのままで、中に入れても動く）。
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { slim } from './glb.mjs';
+import { chars } from './chars.mjs';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const src = path.join(root, 'src'), rd = (...p)=>fs.readFileSync(path.join(root, ...p)), b64 = b=>b.toString('base64');
+const urlAt = process.argv.indexOf('--url'), url = urlAt > 0 ? process.argv[urlAt + 1].replace(/\/?$/, '/') : '';
+
+const have = new Set(rd('assets/font/chars.txt').toString('utf8')), lack = [...chars(root)].filter(c=>!have.has(c));
+if (lack.length) throw new Error('書体に無い字がある：' + lack.join('') + '　先に node omikuji/tools/font.mjs');
+
+const jsDir = path.join(src, 'js');
+const js = fs.readdirSync(jsDir).filter(f=>f.endsWith('.js')).sort().map(f=>`/* ======== ${f} ======== */\n` + fs.readFileSync(path.join(jsDir, f), 'utf8')).join('\n');
+try { new vm.Script(js, {filename:'js'}); }                                            // 文法だけ先に確かめて、どのファイルの何行目かを言う
+catch (e){ const n = +((e.stack.match(/^js:(\d+)/) || [])[1] || 0), head = js.split('\n').slice(0, n), at = head.map(l=>/^\/\* ======== (\S+) ======== \*\/$/.test(l)).lastIndexOf(true); throw new Error(`文法の誤り：${e.message}（${at < 0 ? '場所は不明' : head[at].split(' ')[2] + ' の ' + (n - at - 1) + ' 行目'}）`); }
+
+// 鳥：着ている部位と、コードに出てくる動きだけを残す
+const fumi = JSON.parse(rd('src/data/fumi.json')), wears = JSON.parse(rd('src/data/wears.json')).wears; delete fumi['読み方'];
+const PART = ['body', 'beak', 'foot', 'crest', 'key'], worn = new Set(['body_01', 'beak_01', 'foot_01', 'eye_01']);
+for (const w of Object.values(wears)) for (const k of PART) if (w[k]) worn.add(k + '_' + String(w[k]).padStart(2, '0'));
+const m = js.match(/const CLIPS = \[([^\]]+)\]/); if (!m) throw new Error('CLIPS の一覧が無い');
+const clips = new Set([...m[1].matchAll(/'([^']+)'/g)].map(x=>x[1]));
+const S = slim(rd('assets/bird/Bird_02.glb'), { mesh:n=>worn.has(n), clip:n=>clips.has(n) });
+for (const w of worn) if (!S.names.includes(w)) throw new Error('モデルに無い部位：' + w);
+for (const c of clips) if (!S.clips.includes(c)) throw new Error('モデルに無い動き：' + c);
+const skin = {}, sd = path.join(root, 'assets/bird/skin');
+if (fs.existsSync(sd)) for (const f of fs.readdirSync(sd)){ const k = f.match(/^tex_bird_omikuji_\d+_([a-z]+)\.jpg$/); if (k) skin[k[1]] = b64(fs.readFileSync(path.join(sd, f))); }
+const kari = Object.keys(wears).filter(k=>!skin[k]);
+
+const DATA = `{fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)}}`;
+const ogp = !url ? '' : `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.png"><meta name="twitter:card" content="summary_large_image">`;
+let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
+const put = (k, v)=>{ if (!html.includes(k)) throw new Error('src/index.html に ' + k + ' が無い'); html = html.replace(k, ()=>v); };
+put('<!--@js-->', js); put('<!--@ogp-->', ogp); put('{{data}}', DATA); put('{{three}}', fs.readFileSync(path.join(root, '../hane-yasume/vendor/three-bundle.js'), 'utf8'));
+put('{{font500}}', b64(rd('assets/font/ShipporiMinchoB1-500.woff2'))); put('{{font800}}', b64(rd('assets/font/ShipporiMinchoB1-800.woff2')));
+const out = path.resolve(root, '../prototypes/tori-mikuji.html');
+fs.writeFileSync(out, html);
+console.log(`prototypes/tori-mikuji.html を作った（${(html.length/1024).toFixed(0)} KB。鳥 ${(S.glb.length/1024).toFixed(0)} KB）` + (kari.length ? `\n仮の姿の鳥：${kari.map(k=>wears[k].name).join('・')}（皮がまだ）` : ''));

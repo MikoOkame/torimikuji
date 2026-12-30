@@ -1,0 +1,57 @@
+/* =====================================================================
+   くじの紙面（1000 × 2000）。画面のくじも、共有する画像も、同じ絵を使う
+   ===================================================================== */
+const INK = '#33262b', SHU = '#b8392a', SHU2 = '#c4452f', KAMI = '#fbf5e6', AI = '#3b4468';
+/* ---- 縦書き。棒と括弧は寝かせ、句読点と小さい字は右上へ寄せる ---- */
+function tate(x, text, cx, y, size, {gap = 1.08, color = INK, weight = 500} = {}){
+  x.fillStyle = color; x.font = `${weight} ${size}px Miku`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (const ch of text){ const cy = y + size*gap/2;
+    if ('ー…「」（）〜―'.includes(ch)){ x.save(); x.translate(cx, cy); x.rotate(Math.PI/2); if (ch === 'ー') x.scale(1, -1); x.fillText(ch, 0, 0); x.restore(); }
+    else if ('、。'.includes(ch)) x.fillText(ch, cx + size*.62, cy - size*.60);
+    else if ('ぁぃぅぇぉっゃゅょァィゥェォッャュョ'.includes(ch)) x.fillText(ch, cx + size*.10, cy - size*.08);
+    else x.fillText(ch, cx, cy);
+    y += ch === '　' ? size*gap*.6 : size*gap; }
+  return y;
+}
+// 一列 max 字までで折る。句点・読点の後ろを優先し、行の頭に句読点や小さい字を置かない
+function oru(text, max){
+  const out = []; for (const part of text.split('／')){ let s = part; while ([...s].length > max){ const a = [...s]; let cut = max; for (let i = max; i > max*.45; i--) if ('。、'.includes(a[i - 1])){ cut = i; break; } while (cut < a.length && '。、ーっゃゅょッャュョ」'.includes(a[cut]) && cut <= max) cut++; out.push(a.slice(0, cut).join('')); s = a.slice(cut).join('').trim(); } if (s) out.push(s); }
+  return out;
+}
+function washi(x, W, H, seed, base = KAMI){
+  x.fillStyle = base; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 520; i++){ const a = hash(seed + i*3)*TAU, l = 14 + hash(seed + i*3 + 1)*60, px = hash(seed + i*7)*W, py = hash(seed + i*7 + 2)*H; x.strokeStyle = i%3 ? '#f5eddb' : '#fffaf0'; x.lineWidth = 1 + hash(i + seed)*2; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a)*l*.5 + 6, py + Math.sin(a)*l*.5, px + Math.cos(a)*l, py + Math.sin(a)*l); x.stroke(); }
+}
+/* ---- 足跡の印 ---- */
+function ashiato(x, cx, cy, r, col, rot = 0){ x.save(); x.translate(cx, cy); x.rotate(rot); x.strokeStyle = col; x.lineCap = 'round'; x.lineWidth = r*.20; for (const a of [-.62, 0, .62]){ x.beginPath(); x.moveTo(0, r*.18); x.quadraticCurveTo(Math.sin(a)*r*.6, -Math.cos(a)*r*.35, Math.sin(a)*r*1.0, -Math.cos(a)*r*.86); x.stroke(); } x.beginPath(); x.moveTo(0, r*.18); x.lineTo(0, r*.78); x.stroke(); x.restore(); }
+// 大きな運勢の字。二字は縦に、一字は少し大きく
+function daiji(x, name, cx, y0, y1, color){ const a = [...name], s = a.length > 1 ? (y1 - y0)/2.12 : (y1 - y0)*.70, g = s*1.03; x.fillStyle = color; x.font = `800 ${s}px Miku`; x.textAlign = 'center'; x.textBaseline = 'middle'; const top = (y0 + y1)/2 - (a.length - 1)*g/2; a.forEach((c, i)=>x.fillText(c, cx, top + i*g - s*.012)); }
+
+/* face：表。mae：ウソが替える前（一言は「……」）。naoshi：ウソが直した裏（元の運勢に二重線と訂正印） */
+function drawKuji(cv, id, un, day, {mae = false, naoshi = null} = {}){
+  const x = cv.getContext('2d'), W = 1000, H = 2000, b = BIRDS[id], u = UN[un]; washi(x, W, H, b.i*77 + un*13 + (naoshi === null ? 0 : 500));
+  const M = 46, P0 = 74, P1 = 850, red = un === DAIKICHI, blue = un === KYO, on = red ? '#fff3dc' : blue ? '#eceaf2' : INK, sub = red ? '#ffe2bf' : blue ? '#cfd1e4' : INK;
+  x.strokeStyle = SHU; x.lineWidth = 5; x.strokeRect(M, M, W - M*2, H - M*2); x.lineWidth = 2; x.strokeRect(M + 14, M + 14, W - M*2 - 28, H - M*2 - 28);
+  /* 上：運勢 */
+  if (red || blue){ x.fillStyle = red ? SHU2 : AI; x.fillRect(P0, P0, W - P0*2, P1 - P0); for (let i = 0; i < 260; i++){ x.fillStyle = red ? (i%2 ? '#c94c35' : '#bd3f2a') : (i%2 ? '#414b71' : '#363e60'); x.fillRect(P0 + hash(i + un)*(W - P0*2 - 60), P0 + hash(i + 300)*(P1 - P0 - 3), 20 + hash(i + 80)*40, 2); } }
+  else { x.fillStyle = SHU; x.fillRect(P0, P1 - 3, W - P0*2, 3); x.fillRect(P0, P1 - 12, W - P0*2, 1.5); }
+  const cx = W/2; daiji(x, u.name, cx, P0 + 14, P1 - 14, un > 0 && !blue ? SHU : on);
+  tate(x, `第${kanji(banme(id, naoshi === null ? un : naoshi))}番`, W - 152, P0 + 40, 50, {color:sub}); tate(x, b.name, 152, P0 + 40, 50, {color:sub});
+  /* ウソの訂正：元の運勢を二重線で消し、足跡の訂正印 */
+  if (naoshi !== null && naoshi !== un){ const nm = UN[naoshi].name, s = 116, n = [...nm].length, tx = W - 156, ty = P1 - 62 - n*s*1.02; tate(x, nm, tx, ty, s, {gap:1.02, color:'#f3b492', weight:800}); x.strokeStyle = '#fff6e4'; x.lineWidth = 6; for (const d of [17, 33]){ x.beginPath(); x.moveTo(tx + d + 3, ty - 12); x.lineTo(tx + d - 3, ty + n*s*1.02 + 16); x.stroke(); }
+    x.fillStyle = '#fbf0dc'; x.beginPath(); x.arc(156, P1 - 122, 66, 0, TAU); x.fill(); x.strokeStyle = SHU; x.lineWidth = 5; x.beginPath(); x.arc(156, P1 - 122, 56, 0, TAU); x.stroke(); ashiato(x, 156, P1 - 120, 37, SHU, -.25); }
+  /* 中：鳥の一言 */
+  const line = mae ? b.line['まえ'] : b.line[UN[naoshi === null ? un : naoshi].name], cols = oru(line, 9), Y = 1492, voices = b.koe > 1;   // 何羽かで話す時は、声ごとに一段ずつ下げる
+  const len = c=>[...c].length - ('。、'.includes(c[c.length - 1]) ? .55 : 0), room = Y - 40 - P1 - 56, step = voices ? .62 : 0, need = Math.max(...cols.map((c, i)=>len(c)*1.1 + i*step)), fs = Math.min(76, room/need), pitch = fs*1.56, x0 = cx + (cols.length - 1)*pitch/2, top = P1 + 56 + (room - need*fs)*.36;
+  cols.forEach((c, i)=>tate(x, c, x0 - i*pitch, top + i*step*fs, fs, {gap:1.1}));
+  /* 下：願事・待人・失物 */
+  x.fillStyle = SHU; x.fillRect(P0, Y - 32, W - P0*2, 2);
+  const w = (W - P0*2)/3; for (const i of [1, 2]) x.fillRect(W - P0 - w*i, Y - 4, 1.5, 352);
+  FUMI.kou.forEach((k, i)=>{ const c = W - P0 - w*(i + .5), ls = oru(FUMI.un[u.name][i], 8), n = ls.length + 1, p = 64, sx = c + (n - 1)*p/2; tate(x, k, sx, Y + 4, 48, {color:SHU, weight:800}); ls.forEach((l, j)=>tate(x, l, sx - (j + 1)*p, Y + 4, 46, {gap:1.05})); });
+  /* 足もと */
+  x.fillStyle = INK; x.font = '500 40px Miku'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(FUMI.title, P0 + 18, H - 96); x.textAlign = 'right'; x.fillText(wareki(day), W - P0 - 18, H - 96);
+}
+// 裏：足跡を散らした地紋。いちばん下の一折りは、畳んだ時に表へ出る所なので、題を刷る
+function drawUra(cv){ const x = cv.getContext('2d'); washi(x, 1000, 2000, 901); for (let r = 0; r < 13; r++) for (let i = 0; i < 6; i++) ashiato(x, 90 + i*165 + (r%2)*82, 90 + r*152, 30, '#ecc9b6', ((r + i)%2 ? .3 : -.3));
+  const h = 2000/SEG, y = 2000 - h; x.fillStyle = KAMI; x.fillRect(0, y, 1000, h); x.strokeStyle = SHU; x.lineWidth = 5; x.strokeRect(20, y + 20, 960, h - 40); x.lineWidth = 2; x.strokeRect(32, y + 32, 936, h - 64);
+  x.fillStyle = SHU; x.font = '800 104px Miku'; x.textAlign = 'center'; x.textBaseline = 'middle'; [...FUMI.title].forEach((ch, i, a)=>x.fillText(ch, 500 + (i - (a.length - 1)/2)*128, y + h/2 + 2)); for (const s of [-1, 1]) ashiato(x, 500 + s*368, y + h/2 + 4, 46, SHU, s*.3); }
