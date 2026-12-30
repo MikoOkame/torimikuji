@@ -14,7 +14,7 @@ const UI = (()=>{
   const say = t=>{ if (t) $('say').textContent = t; off($('say'), !t); };
   function home(on){ onoff(true); off($('title'), !on); off($('hits'), !on); $('touch').hidden = on; say(on ? (IDS.every(id=>SAVE.of(id)) ? FUMI.say.done : FUMI.say.pick) : null); if (on) layout(); }
   const onoff = on=>off($('snd'), !on);
-  function acts(on, c){ $('touch').hidden = on; $('bTie').textContent = c && c.again && c.rec.tied ? B.again : B.tie; off($('acts'), !on); }
+  function acts(on, c){ $('touch').hidden = on; if (on) $('bTie').textContent = c.again && c.rec.tied ? B.again : B.tie; off($('acts'), !on); }
   function photo(url){
     $('photo').hidden = !url; if (!url){ $('shot').removeAttribute('src'); return; } $('shot').src = url; $('shot').alt = PHOTO.text;
     let can = false; try { can = coarse && PHOTO.file && navigator.canShare && navigator.canShare({files:[PHOTO.file]}); } catch (e) {} $('bShare').textContent = can ? B.share : B.save; $('bShare').onclick = can ? kyoyu : hozon;

@@ -5,9 +5,10 @@ const HOME = {};                                          // 枝の五羽
 let STATE = 'boot', TAP = null, NOW = null;               // NOW：いま進んでいる一回分 {id, b, mates, un, rec, again}
 
 /* ---- 画面に掲げるくじ。場所は画面の割合で持ち、毎フレーム、カメラに合わせて置き直す ---- */
+const OKU = .085;                                         // 受け渡しの鳥の頭のすぐ後ろ。これより奥だと、枝の鳥の頭が紙を突き抜ける
 const GA = {on:false, k:1, p:v3(), q:new QT(), s:1, x:0, y:0, h:.5, rate:null, tilt:0, sway:1};
 function kakageru(){
-  if (!GA.on) return; const D = CAM.d*(GA.rate || 1) + (GA.rate ? 0 : .17), sc = GA.h*D*TANV*2/PH, p = fromScreen(GA.x, GA.y, D), t = CLK.t, w = GA.sway;
+  if (!GA.on) return; const D = CAM.d*(GA.rate || 1) + (GA.rate ? 0 : OKU), sc = GA.h*D*TANV*2/PH, p = fromScreen(GA.x, GA.y, D), t = CLK.t, w = GA.sway;
   const q = camera.quaternion.clone().multiply(new QT().setFromEuler(new THREE.Euler(Math.sin(t*.9)*.03*w, Math.sin(t*.7 + 1)*.055*w, GA.tilt + Math.sin(t*.8 + 2)*.012*w)));
   if (GA.k >= 1){ kuji.g.position.copy(p); kuji.g.quaternion.copy(q); kuji.g.scale.setScalar(sc); }
   else { kuji.g.position.lerpVectors(GA.p, p, GA.k); kuji.g.position.y += Math.sin(GA.k*Math.PI)*.05; kuji.g.quaternion.slerpQuaternions(GA.q, q, GA.k); kuji.g.scale.setScalar(lerp(GA.s, sc, GA.k)); }
@@ -63,7 +64,7 @@ function prepare(c){
 }
 async function hiraku(c){
   kuji.kakusu(false); UI.onoff(false);                                        // くじの角に重なるので、開いている間は引っこめる
-  const {cam, ga} = kekkaShot(c); camGo(cam, 1.15); const a = {x:GA.x, y:GA.y, h:GA.h, f:kuji.fold, r:GA.rate}; if (ga.rate){ GA.rate = (CAM.d + .17)/CAM.d; a.r = GA.rate; } let n = 0;
+  const {cam, ga} = kekkaShot(c); camGo(cam, 1.15); const a = {x:GA.x, y:GA.y, h:GA.h, f:kuji.fold, r:GA.rate}; if (ga.rate){ GA.rate = (CAM.d + OKU)/CAM.d; a.r = GA.rate; } let n = 0;
   await tween(1.05, (k, t)=>{ GA.x = lerp(a.x, ga.x, k); GA.y = lerp(a.y, ga.y, k); GA.h = lerp(a.h, ga.h, k); if (ga.rate) GA.rate = lerp(a.r, ga.rate, k); const q = sstep(.05, .92, t), m = Math.floor(q*6.99); if (m > n){ n = m; SND.kami(2, m); } kuji.set(a.f*(1 - q)); if (!(c.naosu && c.again)) kuji.flip = Math.PI*(1 - sstep(.04, .46, t)); });
   if (c.naosu && !c.again){ uragaki(c); await naosu(c); }
   yorokobu(c, c.id === 'uso' ? DAIKICHI : c.un); await wait(.7); if (NOW === c) UI.acts(true, c);

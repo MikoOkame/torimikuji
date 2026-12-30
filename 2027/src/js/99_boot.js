@@ -7,9 +7,14 @@ function paint(aspect){
   aimKey(_r.set(CAM.at.x, Math.min(CAM.at.y, .9), CAM.at.z - .7)); renderer.render(scene, camera);
 }
 function frame(dt, draw = true){ const d = dt*CLK.speed; tickClock(d); for (const f of ticks) f(d); if (draw) paint(); else { camApply(); kakageru(); } }
-/* 重い端末では、画素の細かさを二段まで落とす */
-const omosa = {n:0, sum:0};
-function hakaru(ms){ if (ms > 200 || Q.has('dpr')) return; omosa.sum += ms; if (++omosa.n < 80) return; const a = omosa.sum/omosa.n; omosa.n = omosa.sum = 0; if (a > 27 && dpr > 1.2){ dpr = Math.max(1.2, dpr - .4); renderer.setPixelRatio(dpr); fit(); } }
+/* 重い端末では、画素の細かさを二段まで落とす。落としても速くならない時（省電力で 30 コマに抑えられているなど）は、戻してやめる */
+const omosa = {v:[], sum:0, prev:0, done:false};
+function hakaru(ms){
+  if (omosa.done || Q.has('dpr')) return; omosa.sum += ms; if (omosa.v.push(ms) < 80 && (omosa.sum < 2600 || omosa.v.length < 9)) return;
+  const a = omosa.v.sort((p, q)=>p - q)[omosa.v.length >> 1], set = v=>{ dpr = v; renderer.setPixelRatio(v); fit(); }; omosa.v = []; omosa.sum = 0;   // 真ん中の値で見る。一度きりの引っかかりには動じない
+  if (omosa.prev && a > omosa.prev*.93){ omosa.done = true; set(Math.min(DPR, dpr + .4)); return; }
+  omosa.prev = 0; if (a > 27 && dpr > 1.25){ omosa.prev = a; set(Math.max(1.2, dpr - .4)); }
+}
 const STEP = Q.has('step');
 let DAY = today();
 async function boot(){
@@ -24,7 +29,7 @@ async function boot(){
   let last = performance.now(); const loop = now=>{ requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden) return; hakaru(ms); frame(Math.min(.05, ms/1000)); };
   if (!STEP) requestAnimationFrame(loop);
 }
-window.__g = {SND, UI, draw, drawKuji, drawUra, Kuji, kuji, coin, makeKnot, fly, UN, IDS, BIRDS, fit, today, Bird, hatch, tween, wait, scene, camera, renderer, CAM, GA, SHOT, CLK, birds, HOME, EDA, JIN, SAVE, SCRIPT, THREE, HOLD, POS, MARK, camSet, camGo, frame, paint, key, hemi, rim, v3, fromScreen, onScreen, erabu, touched, musubiHe, openPhoto, closePhoto, shoot, musubu, musubi, fuda, photoShot, kekkaShot,
+window.__g = {SND, UI, draw, drawKuji, drawUra, Kuji, kuji, coin, makeKnot, fly, UN, IDS, BIRDS, fit, today, Bird, hatch, tween, wait, scene, camera, renderer, CAM, GA, SHOT, CLK, birds, HOME, EDA, JIN, SAVE, SCRIPT, THREE, HOLD, POS, MARK, camSet, camGo, frame, paint, key, hemi, rim, v3, fromScreen, onScreen, erabu, touched, musubiHe, openPhoto, closePhoto, shoot, musubu, musubi, fuda, photoShot, kekkaShot, kuwae, camApply, hakaru,
   get state(){ return STATE; }, get now(){ return NOW; }, get waiting(){ return !!TAP; },
   // 時計だけ進めて、最後の一枚だけ描く
   async step(sec, dt = 1/30){ const n = Math.max(1, Math.round(sec/dt)); for (let i = 1; i <= n; i++){ frame(dt, i === n); await new Promise(r=>{ const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } }};

@@ -1,7 +1,7 @@
 // 鳥みくじを1枚の HTML にまとめる：node omikuji/tools/build.mjs [--url 公開先の URL]
 //   src/index.html の <!--@js--> に src/js/*.js を名前の順でつなげて入れ、{{…}} を素材に置き換える。
 //   出力は ../prototypes/tori-mikuji.html（単体で動く。通信なし）。
-//   --url を付けると、SNS の札（OGP）の行を入れ、omikuji/ogp.png を公開先の ogp.png として指す。
+//   --url を付けると、SNS の札（OGP）の行を入れ、omikuji/ogp.jpg（node omikuji/tools/ogp.mjs で作る）を公開先の ogp.jpg として指す。
 // 直すのは src/ の中だけ。prototypes/tori-mikuji.html は手で編集しない。鳥（assets/bird/ と 04_bird_v2.js・wears.json）は birds の写しなので birds で直す。
 // src/js/00_tools.js で関数 ToriMikuji が開き、99_boot.js の最後の } で閉じる。ファイルは全部その中身（04_bird_v2.js だけは birds の写しのままで、中に入れても動く）。
 import fs from 'node:fs';
@@ -36,7 +36,7 @@ if (fs.existsSync(sd)) for (const f of fs.readdirSync(sd)){ const k = f.match(/^
 const kari = Object.keys(wears).filter(k=>!skin[k]);
 
 const DATA = `{fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)}}`;
-const ogp = !url ? '' : `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.png"><meta name="twitter:card" content="summary_large_image">`;
+const ogp = !url ? '' : `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.jpg"><meta name="twitter:card" content="summary_large_image">`;
 let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
 const put = (k, v)=>{ if (!html.includes(k)) throw new Error('src/index.html に ' + k + ' が無い'); html = html.replace(k, ()=>v); };
 put('<!--@js-->', js); put('<!--@ogp-->', ogp); put('{{data}}', DATA); put('{{three}}', fs.readFileSync(path.join(root, '../hane-yasume/vendor/three-bundle.js'), 'utf8'));
