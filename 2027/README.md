@@ -2,13 +2,12 @@
 
 昔の「ヤマガラのおみくじ芸」を、N の鳥でやる正月の小品。鳥に五円玉を渡すと、社まで行ってくじを引いてくる。2026-12-31 作成（2027 年の元日に SNS へ流す用）。
 
-- 遊ぶファイル：`index.html`（単体、約 2.4MB。three.js・鳥・書体を埋め込み、通信なしで動く）
+- 遊ぶファイル：`index.html`（単体、約 2.8MB。three.js・鳥・書体を埋め込み、通信なしで動く）
 - 作ったのは N（企画、鳥のモデルと皮、見た目と動きの判断）と Claude Opus 5.6（Claude Code。コード、舞台のモデル、芝居、曲と効果音、文の下書き）。
 - 下の命令は、全部このフォルダの中で打つ。
 
 ## 残っていること
 
-- **スズメとシマエナガの皮。** N が描いている。届くまで、二羽は仮の姿（ヤマガラ・メジロ・ウソは入った）。入れ方は下の「皮が来たら」。
 - **鳥の声。** N が音を用意するまで作らない。羽結びの鳥の声と同じ仕組みで入れる。
 - **文。** いまの文は下書きで、N が書き直す。
 
@@ -75,9 +74,9 @@
 - DAW で直す時は `bgm/tori-mikuji.mid`（楽器ごとに一トラック、PPQ 480、格子ぴったり）。譜面を直したら `node tools/midi.mjs` で書き出し直す。
 - 社の中からの絵では、直接の音だけを下げて遠くで鳴らす（`KYOKU.toku`）。
 
-## 皮が来たら
+## 皮を入れ替える時
 
-皮・目・モデル・大きさ・部位の元は `MikoOkame/birds` の `cast/omikuji/`。ここの `assets/bird/`・`src/js/04_bird_v2.js`・`src/data/wears.json` は写しなので直さない。
+五羽とも N の皮が入っている（2026-12-31）。皮・目・モデル・大きさ・部位の元は `MikoOkame/birds` の `cast/omikuji/`。ここの `assets/bird/`・`src/js/04_bird_v2.js`・`src/data/wears.json` は写しなので直さない。
 
 1. birds で `python3 tools/update.py <ファイル> --cast omikuji` → commit。
 2. birds で `python3 tools/send.py tori-mikuji --to <このフォルダ>`。

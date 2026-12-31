@@ -109,13 +109,15 @@ function buildJinja(){
   lan.mesh({snow:1, ao:.5, mott:.3}, g); const gl = new THREE.Mesh(glow.geo(), new THREE.MeshBasicMaterial({color:0xffc27a})); g.add(gl);
   JIN.hi = []; for (const s of [-1, 1]){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:0xffa552, opacity:.34, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending})); sp.position.set(s*.74, .562, Z_SHA + 1.08); sp.scale.setScalar(.62); g.add(sp); JIN.hi.push(sp.material); }
 
-  /* 門松 */
+  /* 門松。三本の竹は、芯どうしを 6.1cm 離して並べる（太さ 5.6cm。節の輪も触れない）。手前ほど低くして、前から見て三つの切り口が欠けず、重ならない */
+  const TAKE = {r:.028, n:22, kiri:1.5, L:[[-.0305, -.0236, .335], [.0305, -.0236, .270], [0, .0292, .180]]};      // kiri：切り口の傾き。L：x・z・高さ
+  const soto = a=>Math.max(.050, ...TAKE.L.map(([x, z])=>{ const d = x*Math.sin(a) - z*Math.cos(a), q = TAKE.r*TAKE.r - d*d; return q > 0 ? x*Math.cos(a) + z*Math.sin(a) + Math.sqrt(q) : 0; }));      // その向きで、竹の束がどこまであるか。松葉と実は、この外に置く
   for (const s of [-1, 1]){ const m = new Kit(), O = (x, yy, zz)=>at(x, yy, zz);
     m.cyl(.078, .084, .125, 16, C.wara, O(0, .062, 0)); for (const yy of [.030, .098]) m.add(new THREE.TorusGeometry(.083, .0075, 6, 20), yy > .05 ? 0xc9463a : C.waraD, at(0, yy, 0, Math.PI/2));
-    [[-.030, .020, .30], [.034, .012, .25], [.002, .044, .205]].forEach(([x, zz, h], i)=>{ const r = .029, n = 14, f = [], cut = q=>h + Math.sin(q)*r*-1.75; for (let j = 0; j < n; j++){ const a = j/n*TAU, b2 = (j + 1)/n*TAU, P = (q, yy)=>[Math.cos(q)*r, yy, Math.sin(q)*r]; f.push([P(a, 0), P(a, cut(a)), P(b2, cut(b2)), P(b2, 0)]); } const top = []; for (let j = n; j > 0; j--){ const a = j/n*TAU; top.push([Math.cos(a)*r, cut(a) + .0005, Math.sin(a)*r]); }
-      m.add(polys(f), C.take, at(x, .10, zz, 0, s*.25, 0), .08); m.add(polys([top]), C.takeL, at(x, .10, zz, 0, s*.25, 0)); m.add(new THREE.TorusGeometry(r, .0032, 5, 14), 0xb9c98a, at(x, .10 + h*.42, zz, Math.PI/2)); });
-    for (let i = 0; i < 26; i++){ const a = i*2.4, rr = .05 + hash(i + 50)*.035, tl = .55 + hash(i)*.5; m.add(new THREE.ConeGeometry(.0075, .10 + hash(i + 9)*.05, 4), i%3 ? C.matsu : 0x567a5c, at(Math.cos(a)*rr, .155 + hash(i + 20)*.05, Math.sin(a)*rr, Math.sin(a)*tl, 0, -Math.cos(a)*tl), .1); }
-    for (let i = 0; i < 9; i++){ const a = i*2.1 + .4; m.add(new THREE.IcosahedronGeometry(.0105, 1), 0xd23f38, O(Math.cos(a)*.070, .150 + hash(i + 70)*.035, Math.abs(Math.sin(a))*.070)); }
+    for (const [x, zz, h] of TAKE.L){ const {r, n, kiri} = TAKE, f = [], cut = q=>h - Math.sin(q)*r*kiri; for (let j = 0; j < n; j++){ const a = j/n*TAU, b2 = (j + 1)/n*TAU, P = (q, yy)=>[Math.cos(q)*r, yy, Math.sin(q)*r]; f.push([P(a, 0), P(a, cut(a)), P(b2, cut(b2)), P(b2, 0)]); } const top = []; for (let j = n; j > 0; j--){ const a = j/n*TAU; top.push([Math.cos(a)*r, cut(a) + .0005, Math.sin(a)*r]); }
+      m.add(polys(f), C.take, at(x, .10, zz, 0, s*.25, 0), .08); m.add(polys([top]), C.takeL, at(x, .10, zz, 0, s*.25, 0)); m.add(new THREE.TorusGeometry(r, .0032, 5, 22), 0xb9c98a, at(x, .10 + h*.42, zz, Math.PI/2)); }
+    for (let i = 0; i < 34; i++){ const a = i*2.4, l = .085 + hash(i + 9)*.05, tl = .50 + hash(i)*.55, rr = soto(a) + .004; m.add(new THREE.ConeGeometry(.0075, l, 4).translate(0, l/2, 0), i%3 ? C.matsu : 0x567a5c, at(Math.cos(a)*rr, .122, Math.sin(a)*rr, Math.sin(a)*tl, 0, -Math.cos(a)*tl), .1); }
+    for (const a of [.55, 1.62, 2.62]) for (let i = 0; i < 3; i++){ const rr = soto(a) + .0125, k = [-.0107, .0107, 0][i]; m.add(new THREE.IcosahedronGeometry(.0105, 1), 0xd23f38, O(Math.cos(a)*rr - Math.sin(a)*k, i < 2 ? .135 : .1535, Math.sin(a)*rr + Math.cos(a)*k)); }      // 南天。三つずつ
     const o = m.mesh({snow:.8, mott:.12}, g); o.position.set(s*.635, -.01, Z_TORII + .13); o.rotation.y = -s*.2; }
   return g;
 }

@@ -1,5 +1,5 @@
 // README に載せる絵（docs/）を、できあがった HTML から撮り直す：node tools/docs.mjs [home uso gazo iwai]（先に build.mjs。playwright が要る。名前を渡すと、その絵だけ）
-//   home 枝の前　uso ウソが直した結果　gazo スズメの渡す場面と画像　iwai お祝い四つの画像を横に並べた一枚。皮が来たら撮り直す
+//   home 枝の前　uso ウソが直した結果　gazo スズメの渡す場面と画像　iwai お祝い四つの画像を横に並べた一枚。皮や舞台を替えたら撮り直す
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';

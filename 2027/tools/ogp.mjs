@@ -1,5 +1,5 @@
 // SNS の札の絵 ogp.jpg（1200×630）を、できあがった HTML から撮る：node tools/ogp.mjs（先に build.mjs。playwright が要る）
-//   五羽が社の前に並び、真ん中のヤマガラがくじをくわえている。翼がどれも重ならない並び（メジロは、隣のいる側をたたむ）。皮が来たら撮り直す
+//   五羽が社の前に並び、真ん中のヤマガラがくじをくわえている。翼がどれも重ならない並び（メジロは、隣のいる側をたたむ）。皮や舞台を替えたら撮り直す
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
