@@ -11,6 +11,8 @@
   const ushiro = {at:v3(0, .36, -1.02), w:.96, h:1.12, yaw:0, el:.085, oy:-.05, ox:0};                    // 後ろから。五羽の背中と、社の灯り
   const kou = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:0xffa63e, opacity:0, transparent:true, depthWrite:false, fog:false, blending:THREE.AdditiveBlending})); kou.position.set(0, .43, Z_SHA + .40); kou.visible = false; scene.add(kou);      // 社からこぼれる光
   const waku = on=>$('waku').classList.toggle('off', !on);                                              // 焼いた写真の、白いふち
+  /* 写真の瞬間の姿。みんな正面を向く（N、2026-12-31）：待ちの動きは首を左右に振るので、まっすぐな 0〜.3 秒だけを使い、体の内向きは首で打ち消す */
+  const toru = ()=>goha().forEach((b, i)=>{ const [, , yaw] = NARABI5[b.id]; b.set(oku5(b.id), yaw); sugata(b, b.id === 'mejiro' || b.id === 'shimaenaga' ? 'sit' : 'idle', i*.05, b.id === 'uso' ? 'cool' : b.id === 'shimaenaga' ? 'shut' : 'smile', .04, -yaw, [-.10, .08, 0, .10, .10][i]); });
   IWAI.omairi = {
     async en(){
       await tobidatsu(); for (const b of goha()){ const p = tatsu(b.id); b.air = false; b.ue = null; b.face(); b.play('idle', {fade:0}); b.set(v3(p.x*.8, 0, p.z + .50 + JUN.indexOf(b.id)*.17), Math.PI); } kiru({at:v3(0, .25, -.02), w:.98, h:1.14, yaw:.13, el:.22, oy:-.06, ox:0}); akeru(); camGo({at:v3(0, .29, -.72), w:.90, h:1.08, yaw:.09, el:.18, oy:-.05, ox:0}, 2.8);
@@ -28,11 +30,11 @@
       await shimeru('#fffdf8', .30); kou.visible = false; JIN.fuku = JIN.k = 0; JIN.naka(0); akarusa(1); const y = HOME.shimaenaga; for (const b of goha()){ const [, , yaw] = NARABI5[b.id]; b.set(oku5(b.id), yaw); b.face(); b.play(b.id === 'mejiro' ? 'sit' : 'idle', {fade:0}); b.ue = 1; } y.set(v3(.128, 0, MARK.z - .66), 0); kiru(kime()); akeru(.45); await wait(.35);
       y.eye = 'yarare'; for (let i = 0; i < 2; i++){ haneru(y, .27, .52); await wait(.60); } y.eye = null; for (const b of goha()) if (b !== y) b.face(.05, b.pos.x < .1 ? .7 : -.8, 0, 9); HOME.uso.eye = 'half'; HOME.suzume.naku(.8); await y.go(v3(.475, 0, MARK.z - .56), {yaw:.3, stride:.34, pace:1.8}); await y.go(v3(.43, 0, MARK.z + .21), {yaw:-1.2, stride:.32, pace:1.7}); await y.go(oku5(y.id), {yaw:NARABI5[y.id][2], stride:.32, pace:1.6}); y.play('sit', {fade:.12}); y.naku(.8); for (const b of goha()) b.face(); HOME.uso.eye = null;
       await haku(); for (let i = 0; i < 3; i++){ KYOKU.naru([['tsuzumi', i < 2 ? 60 : 67, 0, .3, 76 + i*8]]); for (const b of goha()) b.face(i < 2 ? -.10 : .04, 0, [.10, -.08, 0, -.12, .12][IDS.indexOf(b.id)]*(i === 2), 14); if (i === 1) for (const b of goha()) b.eye = b.id === 'uso' ? 'cool' : 'smile'; if (i === 2){ wait(HAKU - .08).then(()=>{ y.eye = 'shut'; }); } await wait(HAKU); }
-      SND.kasha(); makuE.background = '#ffffff'; makuE.visibility = 'visible'; makuE.opacity = 1; for (let i = 0; i < 4; i++) fly.burst('kin', fromScreen(lerp(-.7, .7, i/3), 1.02, CAM.d*.88), 13, {wide:.30, size:CAM.d*.36}); waku(true); for (const b of goha()) b.rate = 0; await wait(.10); await akeru(.55); await wait(1.5);        // 焼き上がった写真なので、五羽はもう動かない
+      SND.kasha(); makuE.background = '#ffffff'; makuE.visibility = 'visible'; makuE.opacity = 1; for (let i = 0; i < 4; i++) fly.burst('kin', fromScreen(lerp(-.7, .7, i/3), 1.02, CAM.d*.88), 13, {wide:.30, size:CAM.d*.36}); waku(true); toru(); for (const b of goha()) b.rate = 0; await wait(.10); await akeru(.55); await wait(1.5);        // 焼き上がった写真なので、五羽はもう動かない
     },
     shot:kime, fuchi:true,
     /* 撮った瞬間の写真。ゆきは目をつぶっている */
-    sha(){ goha().forEach((b, i)=>{ const [, , yaw] = NARABI5[b.id]; b.set(oku5(b.id), yaw); sugata(b, b.id === 'mejiro' || b.id === 'shimaenaga' ? 'sit' : 'idle', .3 + i*.21, b.id === 'uso' ? 'cool' : b.id === 'shimaenaga' ? 'shut' : 'smile', .04, 0, [-.10, .08, 0, .10, .10][i]); }); return {cam:{at:v3(0, .30, MARK.z), w:.94, h:0, yaw:0, el:.035, oy:.045, ox:0}, mae:()=>chirasu('kin', 30, (i, q)=>({p:fromScreen(lerp(-.96, .96, hash(i*7 + 6 + q)), lerp(-.10, .97, (i + hash(i*7 + 8))/30), CAM.d*lerp(.72, 1.15, hash(i*7 + 5))), s:CAM.d*.36}))}; },
+    sha(){ toru(); return {cam:{at:v3(0, .30, MARK.z), w:.94, h:0, yaw:0, el:.035, oy:.045, ox:0}, mae:()=>chirasu('kin', 30, (i, q)=>({p:fromScreen(lerp(-.96, .96, hash(i*7 + 6 + q)), lerp(-.10, .97, (i + hash(i*7 + 8))/30), CAM.d*lerp(.72, 1.15, hash(i*7 + 5))), s:CAM.d*.36}))}; },
     kata(){ waku(false); kou.visible = false; JIN.fuku = JIN.k = 0; JIN.naka(0); akarusa(1); },
   };
 }
