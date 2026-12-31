@@ -57,7 +57,7 @@ function shootIwai(){
   const [cv, x] = shiro();
   const E = IWAI[MAI], keep = Object.assign({}, CAM, {at:CAM.at.clone()}), birds5 = goha().map(b=>({b, p:b.pos.clone(), yaw:b.yaw, look:Object.assign({}, b.look), cur:b.cur, t:b.mix.clipAction(CLIP[b.cur]).time, eye:b.eye}));
   const {cam, mae, ato} = E.sha(); camSet(cam); CAM.sway = 0; renderer.setPixelRatio(1); renderer.setSize(PHOTO.W, PHOTO.H, false); camApply(PHOTO.W/PHOTO.H); const back = mae && mae(); paint(PHOTO.W/PHOTO.H); if (back) back(); if (ato) ato();
-  x.drawImage(canvas, 0, 0); if (E.fuchi){ x.strokeStyle = '#fffdf8'; x.lineWidth = 48; x.strokeRect(0, 0, PHOTO.W, PHOTO.H); } goMai(x); photoText(x);
+  x.drawImage(canvas, 0, 0); if (E.fuchi){ x.strokeStyle = '#fffdf8'; x.lineWidth = 48; x.strokeRect(0, 0, PHOTO.W, PHOTO.H); } goMai(x); photoText(x, E.fuchi ? 52 : 36);
   renderer.setPixelRatio(dpr); fit(); const {at, ...rest} = keep; CAM.at.copy(at); Object.assign(CAM, rest); for (const {b, p, yaw, look, cur, t, eye} of birds5){ b.set(p, yaw); Object.assign(b.look, look); b.eye = eye; b.mix.stopAllAction(); b.yomu(); b.acts.clear(); b.blend.clear(); b.play(cur, {fade:0}).time = t; b.tick(0); } paint(); return cv;
 }
 // 鳥を、決めた姿で止める。動きの名前・その秒・目・首（上下・左右・かしげ）
@@ -70,7 +70,7 @@ function chirasu(kind, n, f){
 /* 五枚の札：引いた順ではなく、枝の番号の順。くじの紙と同じ色と枠 */
 function goMai(x){
   const W = 170, H = 268, G = 20, X0 = (PHOTO.W - W*5 - G*4)/2, Y0 = PHOTO.H - 92 - H;
-  IDS.forEach((id, i)=>{ const un = HARE.un[id], red = un === DAIKICHI, blue = un === KYO; x.save(); x.translate(X0 + i*(W + G) + W/2, Y0 + H/2 + [5, -4, 3, -5, 4][i]); x.rotate([-.018, .012, -.006, .016, -.012][i]);
+  IDS.forEach((id, i)=>{ const un = HARE.un[id], red = un === DAIKICHI, blue = un === KYO; x.save(); x.translate(X0 + i*(W + G) + W/2, Y0 + H/2 + [-4, -4, 3, -5, 4][i]); x.rotate([-.018, .012, -.006, .016, -.012][i]);
     x.fillStyle = '#5b4f78'; x.fillRect(-W/2 + 3, -H/2 + 6, W, H); x.fillStyle = KAMI; x.fillRect(-W/2, -H/2, W, H); x.strokeStyle = SHU; x.lineWidth = 3; x.strokeRect(-W/2 + 8, -H/2 + 8, W - 16, H - 16);
     if (red || blue){ x.fillStyle = red ? SHU2 : AI; x.fillRect(-W/2 + 13, -H/2 + 73, W - 26, H - 86); } else { x.fillStyle = SHU; x.fillRect(-W/2 + 13, -H/2 + 72, W - 26, 2); }
     x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '800 32px Miku'; [...BIRDS[id].name].forEach((c, j, a)=>x.fillText(c, (j - (a.length - 1)/2)*35, -H/2 + 33)); x.font = '500 16px Miku'; x.fillText(`（${BIRDS[id].shu}）`, 0, -H/2 + 59); koji(x, UN[un].name, 0, 31, 112, 164, red ? '#fff3dc' : blue ? '#eceaf2' : SHU, red ? SHU2 : blue ? AI : KAMI); x.restore(); });

@@ -23,7 +23,7 @@ function asa(){ if (document.hidden || STATE !== 'home' || today() === DAY) retu
 async function boot(){
   KOE.shitaku();                                            // 待たない。間に合わなくても、鳴かないだけで始められる
   await Promise.all(['500 40px Miku', '800 40px Miku'].map(f=>document.fonts.load(f, '鳥').catch(()=>{})));
-  await Promise.all([loadBirds(), loadKao()]); buildJinja(); buildMori(); buildEda(); fit(); UI.init();
+  await Promise.all([loadBirds(), loadKao(), loadLogo()]); buildJinja(); buildMori(); buildEda(); fit(); UI.init();
   for (const id of IDS){ const b = HOME[id] = hatch(id), P = EDA.perch[id]; b.air = true; b.set(P.p, P.yaw); }
   const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); yokeru(); for (const id of IDS) fuda(id, false); saita();
   document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && SAVE.hoka) location.reload(); else asa(); }); setInterval(asa, 1000);      // 別のタブで引いていたら、開き直して読む（こちらの古い記録で上書きしない）

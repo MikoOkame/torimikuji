@@ -49,8 +49,8 @@ function buildJinja(){
   t.add(beam(1.27, .058, .086, {dy:sori(.72), slant:.012}), C.shu, at(0, 1.040, 0)); t.add(beam(1.40, .050, .100, {dy:sori(.72), slant:.020}), C.kuro, at(0, 1.094, 0));
   t.mesh({snow:1, ao:.5, mott:.16}, T);
   const tc = new Kit(); tc.add(sheet([[-.056, 0], [0, .010], [.056, 0]], 1.40, .020, {n:16, up:u=>.075*Math.pow(Math.abs(u)*.70/.72, 2.7), rag:.018}), 0xeef1fa, at(0, 1.119, 0)); tc.mesh({mott:.05, grain:.06}, T);   // 笠木の雪
-  const gaku = new Kit(); gaku.box(.150, .205, .022, C.kin, at(0, .925, .046, .10)); gaku.box(.126, .181, .026, C.kuro, at(0, .925, .046, .10)); gaku.mesh({snow:.6}, T);
-  const gm = moji(FUMI.title, .165, 0xf0c969); gm.position.set(0, .9235, .0608); gm.rotation.x = .10; T.add(gm);
+  const gaku = new Kit(); gaku.box(.150, .205, .022, C.kin, at(0, .925, .046, .10)); gaku.box(.126, .181, .026, C.kuro, at(0, .925, .046, .10)); const gakuG = JIN.gaku = new THREE.Group(); T.add(gakuG); gaku.mesh({snow:.6}, gakuG);
+  const gm = moji(FUMI.title, .165, 0xf0c969); gm.position.set(0, .9235, .0608); gm.rotation.x = .10; gakuG.add(gm);
   const sk = new Kit(); nawa(sk, curve([-.46, .775, .050], [-.24, .700, .062], [0, .672, .066], [.24, .700, .062], [.46, .775, .050]), .023, 11, [C.wara, 0xcfb277]); sk.mesh({ao:0}, T);
   JIN.shide = [];
   const hang = (par, x, y, z, s, d)=>{ const m = new THREE.Mesh(shide(s, d), lam(0xffffff, {grain:.06, mott:.04})); m.position.set(x, y, z); m.castShadow = true; m.userData.ph = x*5 + z; par.add(m); JIN.shide.push(m); };

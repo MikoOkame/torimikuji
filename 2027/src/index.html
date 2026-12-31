@@ -32,16 +32,17 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 [hidden]{display:none!important}
 .off{opacity:0!important;pointer-events:none!important;visibility:hidden;transition:opacity .35s,visibility 0s .35s!important}
 
-#title{position:fixed;margin:0;top:calc(var(--st) + 5.2vh);right:max(6.5vw,calc(50vw - 46vh));writing-mode:vertical-rl;font-weight:800;font-size:min(14.5vw,8.6vh);line-height:1;letter-spacing:.1em;
-  --f:.062em;--g:.30em;color:#b5301f;pointer-events:none;transition:opacity .8s}
-#title small{--f:.13em;--g:.5em;display:block;font-weight:800;font-size:.2em;letter-spacing:.42em;margin-right:.9em;padding-top:.5em}
+/* 題：N のロゴ。日の出と富士の頂に掛けない */
+#title{position:fixed;margin:0;top:calc(var(--st) + 2.4vh);right:max(3.5vw,calc(50vw - 46vh));width:min(43vw,25vh);line-height:1;text-align:center;pointer-events:none;transition:opacity .8s}
+#title img{display:block;width:100%;height:auto}
+#title small{--f:.13em;--g:.5em;display:block;font-weight:800;font-size:min(3.5vw,2vh);letter-spacing:.3em;text-indent:.3em;margin-top:.55em;color:#b5301f}
 
 #say{position:fixed;left:0;right:0;bottom:calc(var(--sb) + max(5.2vh,34px));margin:0;text-align:center;font-size:clamp(17px,2.5vh,25px);letter-spacing:.2em;text-indent:.2em;color:#352a44;font-weight:800;
   --f:.13em;--g:.6em;pointer-events:none;transition:opacity .5s}
 #cr{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 8px);margin:0;text-align:center;font-size:clamp(10.5px,1.32vh,13px);line-height:1.2;letter-spacing:.06em;white-space:nowrap;color:#352a44;font-weight:800;--f:.15em;--g:.5em;pointer-events:none;transition:opacity .5s}
 
 /* 絵の上に直に載る字の、白い縁取り。同じ字を十六方向へずらして敷く（-webkit-text-stroke は、明朝のとがった所に棘が出る） */
-#title,#title small,#say,#cr,#snd{--c:#fffdf8;text-shadow:var(--f) 0 0 var(--c),calc(var(--f)*.924) calc(var(--f)*.383) 0 var(--c),calc(var(--f)*.707) calc(var(--f)*.707) 0 var(--c),calc(var(--f)*.383) calc(var(--f)*.924) 0 var(--c),
+#title small,#say,#cr,#snd{--c:#fffdf8;text-shadow:var(--f) 0 0 var(--c),calc(var(--f)*.924) calc(var(--f)*.383) 0 var(--c),calc(var(--f)*.707) calc(var(--f)*.707) 0 var(--c),calc(var(--f)*.383) calc(var(--f)*.924) 0 var(--c),
   0 var(--f) 0 var(--c),calc(var(--f)*-.383) calc(var(--f)*.924) 0 var(--c),calc(var(--f)*-.707) calc(var(--f)*.707) 0 var(--c),calc(var(--f)*-.924) calc(var(--f)*.383) 0 var(--c),
   calc(var(--f)*-1) 0 0 var(--c),calc(var(--f)*-.924) calc(var(--f)*-.383) 0 var(--c),calc(var(--f)*-.707) calc(var(--f)*-.707) 0 var(--c),calc(var(--f)*-.383) calc(var(--f)*-.924) 0 var(--c),
   0 calc(var(--f)*-1) 0 var(--c),calc(var(--f)*.383) calc(var(--f)*-.924) 0 var(--c),calc(var(--f)*.707) calc(var(--f)*-.707) 0 var(--c),calc(var(--f)*.924) calc(var(--f)*-.383) 0 var(--c),
@@ -74,7 +75,7 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 #photo div{display:flex;gap:16px}
 
 #veil{position:fixed;inset:0;background:#4a5788;transition:opacity .9s;pointer-events:none;display:grid;place-items:center;text-align:center;padding:2em;line-height:2}
-@media (min-aspect-ratio:95/100){ #title{font-size:min(9vw,11vh)} #acts{right:50%} #acts.naka{right:0} }   /* 横長はくじが右なので、ボタンは鳥の側に置く */
+@media (min-aspect-ratio:95/100){ #title{width:min(26vw,33vh);right:max(3.5vw,calc(50vw - 64vh))} #title small{font-size:min(2vw,2.9vh)} #acts{right:50%} #acts.naka{right:0} }   /* 横長はくじが右なので、ボタンは鳥の側に置く */
 @media (min-aspect-ratio:95/100) and (max-height:500px){ #mou{left:calc(50% + 187px);bottom:calc(var(--sb) + 32px)} }   /* 背の低い横長では、演目の札を文の右へ逃がす（名札に掛かる） */
 </style>
 </head>

@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const browser = await chromium.launch({args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), page = await browser.newPage({viewport:{width:1200, height:630}, deviceScaleFactor:1}), err = [];
 page.on('pageerror', e=>err.push(String(e))); await page.goto(pathToFileURL(path.join(root, 'index.html')).href + '?step=1&dpr=2&reset&day=2027-01-01'); await page.waitForFunction(()=>window.__ready); await page.evaluate(()=>window.__ready);
-await page.addStyleTag({content:'#say,#cr,#snd,#hits{display:none!important} #title{top:62px!important;right:74px!important;font-size:108px!important} body::after{content:"";position:fixed;inset:0;border:18px solid #fffdf8;z-index:99;pointer-events:none}'});
+await page.addStyleTag({content:'#say,#cr,#snd,#hits{display:none!important} #title{top:52px!important;right:56px!important;width:400px!important} #title small{font-size:32px!important} body::after{content:"";position:fixed;inset:0;border:18px solid #fffdf8;z-index:99;pointer-events:none}'});
 await page.evaluate(async ()=>{
   const g = window.__g, V = g.v3; g.EDA.g.visible = false; for (const id of g.IDS){ g.HOME[id].free = false; g.HOME[id].air = false; }
   const {mae} = g.IWAI.omairi.sha(); g.HOME.shimaenaga.eye = 'open'; g.HOME.shimaenaga.tick(0);

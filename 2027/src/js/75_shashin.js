@@ -17,7 +17,7 @@ function shoot(c){
   /* 並べて、決めた姿にする */
   const ena = c.id === 'shimaenaga', X = n === 3 ? [.004, -.122, .128] : n === 2 ? [-.088, .088] : [ena ? .045 : 0], Yf = n === 3 ? [.150, 0, 0] : [0, 0], Zf = n === 3 ? [-.09, .03, .02] : [0, 0];   // 三羽は、真ん中が後ろで跳んでいる。前の二羽は、向かい合う側の翼をたたむ
   all.forEach((b, i)=>{ b.mix.stopAllAction(); b.acts.clear(); b.blend.clear(); const [clip, t] = n === 3 && !i ? ['hop_big', .20] : POSE[name], a = b.mix.clipAction(CLIP[clip]); a.reset(); a.setEffectiveWeight(1); a.timeScale = 1; a.play(); b.mix.setTime(t + i*.09); b.yomu(); const y = YOSU[name], f = y.f || [0, 0, 0]; b.set(v3(X[i], Yf[i] || 0, MARK.z + (Zf[i] || 0)), n === 1 ? (ena ? .80 : .24) : n === 2 ? [.16, .02][i] : [.05, .26, -.12][i]); Object.assign(b.look, {p:f[0], y:n === 1 ? (ena ? -.55 : -.10) : 0, r:f[2]*(i%2 ? -1 : 1), tp:f[0], ty:0, tr:0}); b.tj.forEach((t, j)=>{ t.k = n > 1 && (j ? X[i] > .05 : X[i] < -.05) ? 1 : 0; }); const eye = b.eye; b.eye = c.id === 'uso' ? 'cool' : (y.eye || 'open'); b.tick(0); b.eye = eye; });
-  const yose = [...IDS.filter(id=>HOME[id] !== c.b).map(id=>HOME[id].g), ...IDS.map(id=>EDA.tags[id])]; for (const o of yose) o.visible = false;      // 上に切れて写るので、ほかの鳥と名札は隠す
+  const yose = [...IDS.filter(id=>HOME[id] !== c.b).map(id=>HOME[id].g), ...IDS.map(id=>EDA.tags[id]), JIN.gaku]; for (const o of yose) o.visible = false;      // 上に切れて写るので、ほかの鳥と名札は隠す。鳥居の額は、左上のロゴと重なるので外す
   const {cam, ga} = photoShot(c); camSet(cam); CAM.sway = 0; Object.assign(GA, ga, {sway:0, k:1, on:true});
   renderer.setPixelRatio(1); renderer.setSize(PHOTO.W, PHOTO.H, false); camApply(PHOTO.W/PHOTO.H);
   const back = un === DAIKICHI ? fly.still('kin', i=>{ const d = CAM.d*lerp(.72, 1.35, hash(i*7 + 5)); return {p:fromScreen(lerp(-.97, -.02, hash(i*7 + 6)), lerp(-.42, .95, (i + hash(i*7 + 8))/26), d), s:CAM.d*.62}; }, 26) : null;   // 大吉の紙吹雪
@@ -28,8 +28,10 @@ function shoot(c){
   renderer.setPixelRatio(dpr); fit(); Object.assign(GA, keep.ga); const {at, ...rest} = keep.cam; CAM.at.copy(at); Object.assign(CAM, rest); for (const {b, p, yaw, look, tj} of pose){ b.set(p, yaw); Object.assign(b.look, look); b.tj.forEach((t, j)=>{ t.k = tj[j]; }); b.mix.stopAllAction(); b.yomu(); b.acts.clear(); b.blend.clear(); const y = YOSU[name]; b.play(y.clip, {fade:0}); }
   paint(); return cv;
 }
-function photoText(x){
-  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.strokeStyle = '#fffdf8'; x.fillStyle = '#b5301f'; x.font = '800 44px Miku'; x.lineWidth = 11; const w = x.measureText(FUMI.title).width; x.strokeText(FUMI.title, 44, PHOTO.H - 44); x.fillText(FUMI.title, 44, PHOTO.H - 44); x.fillStyle = '#352a44'; x.font = '800 26px Miku'; x.lineWidth = 8; x.strokeText(FUMI.credit, 44 + w + 20, PHOTO.H - 45); x.fillText(FUMI.credit, 44 + w + 20, PHOTO.H - 45);
+// 左上に N のロゴ、左下に ©
+const LOGO = new Image(), loadLogo = ()=>new Promise((r, e)=>{ LOGO.onload = r; LOGO.onerror = e; LOGO.src = 'data:image/png;base64,' + DATA.logo; });
+function photoText(x, L = 36, S = 236){
+  x.imageSmoothingQuality = 'high'; x.drawImage(LOGO, L, L, S, S); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.strokeStyle = '#fffdf8'; x.fillStyle = '#352a44'; x.font = '800 26px Miku'; x.lineWidth = 8; x.strokeText(FUMI.credit, 44, PHOTO.H - 45); x.fillText(FUMI.credit, 44, PHOTO.H - 45);
 }
 const kotoba = c=>{ const t = c.id !== 'uso' ? FUMI.share.text : c.naosu ? FUMI.share.uso : FUMI.share.honto; return t.replace('{bird}', BIRDS[c.id].name).replace('{rank}', UN[c.un].name); };
 function openPhoto(){
