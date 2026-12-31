@@ -48,7 +48,7 @@ const damari = Object.keys(wears).filter(k=>!koe[k]);
 const kao = {}, ed = path.join(root, 'assets/kuji'); for (const f of fs.readdirSync(ed)) kao[f.replace(/\.png$/, '')] = b64(fs.readFileSync(path.join(ed, f)));
 
 const DATA = `{nen:"${nen}",fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)},koe:${JSON.stringify(koe)},kao:${JSON.stringify(kao)}}`;
-const ogp = `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.jpg"><meta name="twitter:card" content="summary_large_image">`;
+const ogp = `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${fumi.iwai.omairi.name}"><meta property="og:locale" content="ja_JP"><meta name="description" content="${fumi.say.pick}"><meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="${url}">`;
 // アイコン：N の絵（わかば）。タブとホーム画面で使う。d はページから見た、画像のある所
 const icon = d=>`<link rel="icon" type="image/png" sizes="48x48" href="${d}icon-48.png"><link rel="icon" type="image/png" sizes="512x512" href="${d}icon-512.png"><link rel="apple-touch-icon" sizes="180x180" href="${d}icon-180.png"><meta name="apple-mobile-web-app-title" content="${fumi.title}">`;
 let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
@@ -68,7 +68,6 @@ if (newest) fs.writeFileSync(path.join(root, '../index.html'), `<!doctype html>
 <title>${fumi.title}</title>
 ${ogp}
 ${icon(nen + '/')}
-<link rel="canonical" href="${url}">
 <meta http-equiv="refresh" content="0;url=${nen}/">
 <!-- いちばん新しい年へ送る入口。${nen}/tools/build.mjs が書き出す。手で直さない -->
 <style>html{background:#4a5788}a{color:#fff8ea}</style>

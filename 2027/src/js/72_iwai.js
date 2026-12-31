@@ -54,9 +54,10 @@ function utsushi(s, f, A = CAM.aspect){ const {at, ...rest} = Object.assign({}, 
 
 /* ---- 画像（1080 × 1350）：最後の絵に、五枚の運勢の札と、演目の名前・日付を載せる ---- */
 function shootIwai(){
+  const [cv, x] = shiro();
   const E = IWAI[MAI], keep = Object.assign({}, CAM, {at:CAM.at.clone()}), birds5 = goha().map(b=>({b, p:b.pos.clone(), yaw:b.yaw, look:Object.assign({}, b.look), cur:b.cur, t:b.mix.clipAction(CLIP[b.cur]).time, eye:b.eye}));
   const {cam, mae, ato} = E.sha(); camSet(cam); CAM.sway = 0; renderer.setPixelRatio(1); renderer.setSize(PHOTO.W, PHOTO.H, false); camApply(PHOTO.W/PHOTO.H); const back = mae && mae(); paint(PHOTO.W/PHOTO.H); if (back) back(); if (ato) ato();
-  const cv = document.createElement('canvas'); cv.width = PHOTO.W; cv.height = PHOTO.H; const x = cv.getContext('2d'); x.drawImage(canvas, 0, 0); if (E.fuchi){ x.strokeStyle = '#fffdf8'; x.lineWidth = 48; x.strokeRect(0, 0, PHOTO.W, PHOTO.H); } goMai(x); photoText(x);
+  x.drawImage(canvas, 0, 0); if (E.fuchi){ x.strokeStyle = '#fffdf8'; x.lineWidth = 48; x.strokeRect(0, 0, PHOTO.W, PHOTO.H); } goMai(x); photoText(x);
   renderer.setPixelRatio(dpr); fit(); const {at, ...rest} = keep; CAM.at.copy(at); Object.assign(CAM, rest); for (const {b, p, yaw, look, cur, t, eye} of birds5){ b.set(p, yaw); Object.assign(b.look, look); b.eye = eye; b.mix.stopAllAction(); b.yomu(); b.acts.clear(); b.blend.clear(); b.play(cur, {fade:0}).time = t; b.tick(0); } paint(); return cv;
 }
 // 鳥を、決めた姿で止める。動きの名前・その秒・目・首（上下・左右・かしげ）

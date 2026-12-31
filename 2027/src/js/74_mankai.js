@@ -39,7 +39,7 @@
         const near = goha().reduce((a, b)=>a.pos.distanceTo(P[i]) < b.pos.distanceTo(P[i]) ? a : b); for (const b of goha()) b.watch(P[i], 6); wait(.25).then(()=>{ near.eye = 'smile'; near.once('hop', {sec:.40}); }); if (i === 0) wait(D*.80).then(()=>camGo({at:v3(0, 1.16, .9), w:1.06, h:1.75, yaw:0, el:.012, oy:-.02, ox:0}, D*2.4)); await wait(D);
       }
       /* 風。花びらが横へ流れる間に、頭の上の枝の下まで引く。五羽が歌う */
-      for (const b of goha()){ b.eye = null; b.face(.16, -.35, 0, 5); } SND.kaze(4.8); kazaru(KIME_E); U.visible = true; chiru(74, 4.6); await wait(.5); camGo(KIME_E, 3.4); tween(5.0, k=>tumoru(k), t=>t); await wait(1.4); for (const b of goha()) b.face(.10, 0, 0, 5);
+      for (const b of goha()){ b.eye = null; b.face(.16, -.35, 0, 5); } SND.kaze(4.8, .55); kazaru(KIME_E); U.visible = true; chiru(74, 4.6); await wait(.5); camGo(KIME_E, 3.4); tween(5.0, k=>tumoru(k), t=>t); await wait(1.4); for (const b of goha()) b.face(.10, 0, 0, 5);
       await haku(); yamaon(); utau(); goha().forEach((b, i)=>wait(i*.09).then(()=>{ b.eye = 'smile'; b.play('sing_hop', {fade:.18}); })); for (let i = 0; i < 3; i++) wait(i*.3).then(()=>fly.burst('kin', fromScreen(lerp(-.6, .6, i/2), 1.05, CAM.d*.80), 12, {wide:.40, size:CAM.d*.30})); await wait(3.2);
       (async ()=>{ for (let i = 0; MAI === 'mankai'; i++){ await wait(.45); if (STATE === 'iwai') fly.burst('ume', fromScreen(lerp(-1.2, .9, hash(i*5 + 1)), 1.08, CAM.d*lerp(.62, 1.0, hash(i*5 + 2))), 2, {wide:.12, vx:.30, size:CAM.d*.28}); } })();
     },

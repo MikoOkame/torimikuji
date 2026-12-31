@@ -3,7 +3,7 @@
    ===================================================================== */
 const canvas = $('gl');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'}); }
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'}); if (!renderer.capabilities.isWebGL2) throw 0; }
 catch (e) { $('veil').textContent = FUMI.error; return; }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;

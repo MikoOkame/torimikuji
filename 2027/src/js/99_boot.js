@@ -17,15 +17,17 @@ function hakaru(ms){
 }
 const STEP = Q.has('step');
 let DAY = today();
+const saita = ()=>IWAI.mankai.saki(SAVE.sorotta && !!SAVE.iwai.mi && SAVE.iwai.k === 'mankai');       // 満開を見た日は、開き直しても咲いている
+// 日付が変わったら、また引ける。枝の前で何かを押した時と、枝の前へ戻った時にも見る（0 時の直後に、きのうの札のまま演目を始めると、きょうのくじが無くて止まる）
+function asa(){ if (document.hidden || STATE !== 'home' || today() === DAY) return; DAY = today(); for (const id of IDS) fuda(id, false); saita(); UI.home(true); }
 async function boot(){
   KOE.shitaku();                                            // 待たない。間に合わなくても、鳴かないだけで始められる
-  await Promise.all(['500 40px Miku', '800 40px Miku'].map(f=>document.fonts.load(f, '鳥')));
+  await Promise.all(['500 40px Miku', '800 40px Miku'].map(f=>document.fonts.load(f, '鳥').catch(()=>{})));
   await Promise.all([loadBirds(), loadKao()]); buildJinja(); buildMori(); buildEda(); fit(); UI.init();
   for (const id of IDS){ const b = HOME[id] = hatch(id), P = EDA.perch[id]; b.air = true; b.set(P.p, P.yaw); }
-  const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); yokeru(); for (const id of IDS) fuda(id, false); const saita = ()=>IWAI.mankai.saki(SAVE.sorotta && !!SAVE.iwai.mi && SAVE.iwai.k === 'mankai'); saita();       // 満開を見た日は、開き直しても咲いている
-  const asa = ()=>{ if (!document.hidden && today() !== DAY && STATE === 'home'){ DAY = today(); for (const id of IDS) fuda(id, false); saita(); UI.home(true); } };   // 日付が変わったら、また引ける
-  document.addEventListener('visibilitychange', asa); setInterval(asa, 15000);
-  canvas.addEventListener('webglcontextlost', e=>e.preventDefault()); canvas.addEventListener('webglcontextrestored', ()=>location.reload());   // 描画が落ちたら開き直す。引いたくじは残っている
+  const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); yokeru(); for (const id of IDS) fuda(id, false); saita();
+  document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && SAVE.hoka) location.reload(); else asa(); }); setInterval(asa, 1000);      // 別のタブで引いていたら、開き直して読む（こちらの古い記録で上書きしない）
+  canvas.addEventListener('webglcontextlost', e=>{ e.preventDefault(); setTimeout(()=>{ if (renderer.getContext().isContextLost()) location.reload(); }, 3000); }); canvas.addEventListener('webglcontextrestored', ()=>location.reload());   // 描画が落ちたら開き直す（戻る合図が来ない時も、三秒で）。引いたくじは残っている
   ieHe(); frame(0); renderer.compile(scene, camera); $('veil').classList.add('off'); setTimeout(KYOKU.shitaku, 900);
   let last = performance.now(); const loop = now=>{ requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden) return; hakaru(ms); frame(Math.min(.05, ms/1000)); };
   if (!STEP) requestAnimationFrame(loop);

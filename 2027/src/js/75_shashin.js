@@ -2,6 +2,8 @@
    画像：1080 × 1350。くじが右、鳥が左。画面と同じ舞台を、画像用の構図で一枚だけ描く
    ===================================================================== */
 const PHOTO = {W:1080, H:1350, url:null, file:null};
+// 焼く紙。取れない端末では、舞台を動かす前にここでやめる
+const shiro = ()=>{ const cv = document.createElement('canvas'); cv.width = PHOTO.W; cv.height = PHOTO.H; const x = cv.getContext('2d'); if (!x) throw new Error('canvas'); return [cv, x]; };
 // 鳥の姿は、運勢ごとに決めた一瞬
 const POSE = {大吉:['sing_hop', .62], 中吉:['sing', .70], 小吉:['idle', .5], 吉:['idle', .3], 末吉:['sit', 1.0], 凶:['idle', .3]};
 function photoShot(c){
@@ -9,6 +11,7 @@ function photoShot(c){
   return {cam:{at:v3(0, 0, MARK.z), w, h:0, yaw:0, el:.03, oy:-.335, ox:-.281}, ga:{x:.425, y:.05, h:.872, rate:.40, tilt:-.022}};
 }
 function shoot(c){
+  const [cv, x] = shiro();
   const un = c.id === 'uso' ? DAIKICHI : c.un, name = UN[un].name, keep = {ga:Object.assign({}, GA), cam:Object.assign({}, CAM, {at:CAM.at.clone()})}, all = minna(c), n = all.length;
   const pose = all.map(b=>({b, p:b.pos.clone(), yaw:b.yaw, look:Object.assign({}, b.look), tj:b.tj.map(t=>t.k)}));
   /* 並べて、決めた姿にする */
@@ -19,7 +22,7 @@ function shoot(c){
   renderer.setPixelRatio(1); renderer.setSize(PHOTO.W, PHOTO.H, false); camApply(PHOTO.W/PHOTO.H);
   const back = un === DAIKICHI ? fly.still('kin', i=>{ const d = CAM.d*lerp(.72, 1.35, hash(i*7 + 5)); return {p:fromScreen(lerp(-.97, -.02, hash(i*7 + 6)), lerp(-.42, .95, (i + hash(i*7 + 8))/26), d), s:CAM.d*.62}; }, 26) : null;   // 大吉の紙吹雪
   paint(PHOTO.W/PHOTO.H); if (back) back();
-  const cv = document.createElement('canvas'); cv.width = PHOTO.W; cv.height = PHOTO.H; const x = cv.getContext('2d'); x.drawImage(canvas, 0, 0); photoText(x);
+  x.drawImage(canvas, 0, 0); photoText(x);
   /* 元に戻す */
   for (const o of yose) o.visible = true;
   renderer.setPixelRatio(dpr); fit(); Object.assign(GA, keep.ga); const {at, ...rest} = keep.cam; CAM.at.copy(at); Object.assign(CAM, rest); for (const {b, p, yaw, look, tj} of pose){ b.set(p, yaw); Object.assign(b.look, look); b.tj.forEach((t, j)=>{ t.k = tj[j]; }); b.mix.stopAllAction(); b.yomu(); b.acts.clear(); b.blend.clear(); const y = YOSU[name]; b.play(y.clip, {fade:0}); }
@@ -30,12 +33,12 @@ function photoText(x){
 }
 const kotoba = c=>{ const t = c.id !== 'uso' ? FUMI.share.text : c.naosu ? FUMI.share.uso : FUMI.share.honto; return t.replace('{bird}', BIRDS[c.id].name).replace('{rank}', UN[c.un].name); };
 function openPhoto(){
-  const c = NOW, w = STATE === 'iwai' && MAI; if (!w && (!c || STATE !== 'result')) return; STATE = 'photo'; const cv = w ? shootIwai() : shoot(c), url = cv.toDataURL('image/jpeg', .93), bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  let file = null; try { file = new File([u8], `torimikuji-${w ? today() + '-' + w : c.rec.day + '-' + c.id}.jpg`, {type:'image/jpeg'}); } catch (e) {} PHOTO.file = file; PHOTO.url = url; PHOTO.text = w ? enmokuBun() : kotoba(c); UI.photo(url);
+  const c = NOW, w = STATE === 'iwai' && MAI; if (!w && (!c || STATE !== 'result')) return; let cv; try { cv = w ? shootIwai() : shoot(c); } catch (e) { console.error(e); return; } STATE = 'photo'; const url = cv.toDataURL('image/jpeg', .93), bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  let file = null; try { file = new File([u8], `torimikuji-${w ? HARE.day + '-' + w : c.rec.day + '-' + c.id}.jpg`, {type:'image/jpeg'}); } catch (e) {} PHOTO.file = file; PHOTO.url = url; PHOTO.text = w ? enmokuBun() : kotoba(c); UI.photo(url);
 }
 function closePhoto(){ if (STATE !== 'photo') return; STATE = MAI ? 'iwai' : 'result'; UI.photo(null); }
 async function kyoyu(){
   const d = {files:[PHOTO.file], text:PHOTO.text}; if (/^https?:$/.test(location.protocol)) d.text += '\n' + location.href.split(/[?#]/)[0];
-  try { await navigator.share(d); } catch (e) { if (e && e.name !== 'AbortError') hozon(); }
+  try { await navigator.share(d); } catch (e) { if (e && e.name !== 'AbortError' && e.name !== 'InvalidStateError') hozon(); }
 }
 function hozon(){ const a = document.createElement('a'); a.href = PHOTO.url; a.download = PHOTO.file ? PHOTO.file.name : 'torimikuji.jpg'; document.body.append(a); a.click(); a.remove(); }

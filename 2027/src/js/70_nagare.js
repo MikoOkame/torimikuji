@@ -46,7 +46,7 @@ onTick(()=>{ for (const g of musubi.values()) g.userData.m.rotation.x = Math.sin
 
 /* ---- 選ぶ ---- */
 async function erabu(id){
-  if (STATE !== 'home') return; STATE = 'trip'; SND.init(); UI.home(false);
+  if (STATE !== 'home') return; asa(); STATE = 'trip'; SND.init(); UI.home(false);
   const b = HOME[id], rec = SAVE.of(id), c = NOW = {id, b, mates:[], rec, again:!!rec, un:rec ? rec.un : 0}; b.free = false; b.face(); b.eye = null; EDA.tags[id].userData.kv = 1.6; b.naku();        // 呼ばれて、返事をする
   if (rec) return mouIchido(c);
   await b.deru(); camGo(markShot(c), 1.5); await SCRIPT[id].kuru(c);
@@ -110,7 +110,7 @@ async function mouIchido(c){
   kuji.set(1); kuji.flip = Math.PI; HOLD.mode = null; scene.attach(kuji.g); kuji.g.visible = true; kuji.g.position.copy(from); kuji.g.rotation.set(0, 0, 0); kuji.g.scale.setScalar(.35);
   camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1;
   /* 鳥が先に降りて、紙は後を追う。枝の鳥のくちばしより手前へ離してから下ろす（まっすぐ下ろすと、枝の鳥と、降りていく鳥を突き抜ける） */
-  const A = wait(.90).then(()=>{ const G = ageru(1.0); GA.via = TEMAE; return G; }); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
+  const A = wait(.90).then(()=>{ const G = ageru(1.0); GA.via = TEMAE; return G; }); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; CLK.speed = 1; STATE = 'result'; await hiraku(c);
 }
 
 /* ---- 枝に結ぶ ---- */
@@ -131,4 +131,4 @@ async function musubiHe(){
 function fuda(id, kick = true){ const r = SAVE.of(id); EDA.mark(id, r ? (id === 'uso' ? DAIKICHI : r.un) : null); if (kick && r) EDA.tags[id].userData.kv = 2.2; }
 
 /* ---- 枝の前 ---- */
-function ieHe(){ STATE = 'home'; CLK.speed = 1; for (const id of IDS){ HOME[id].free = true; HOME[id].nextIdle = Math.min(HOME[id].nextIdle, 4); } camSet(SHOT.home); UI.home(true); }
+function ieHe(){ STATE = 'home'; CLK.speed = 1; for (const id of IDS){ HOME[id].free = true; HOME[id].nextIdle = Math.min(HOME[id].nextIdle, 4); } camSet(SHOT.home); UI.home(true); asa(); }

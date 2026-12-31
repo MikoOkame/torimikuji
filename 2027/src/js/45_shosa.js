@@ -94,7 +94,7 @@ async function nageru(b, {hi = .24, sec = .74, x0 = .070, hane = [[.062, .32, -.
   await tween(sec, (_, k)=>{ const s = clamp((k - .10)/.90)*mawaru*TAU; tateru(lerp(a.x, e.x, k), lerp(a.y, e.y, k) + 4*hi*k*(1 - k), lerp(a.z, e.z, 1 - Math.pow(1 - k, 2.6)), 0, 0);      // 先に前へ出してから回す（すぐ上げると、顔を通る）
     coin.quaternion.premultiply(_q.setFromAxisAngle(JIKU.x, -s)); if (k < .16) coin.quaternion.slerp(q, 1 - k/.16); });
   let x = x0, phi = 0; if (hane.length || koro) SND.kon(0); for (const [h, t, dx] of hane){ const x2 = x; await tween(t, (_, k)=>{ x = x2 + dx*k; phi = -(x - x0)/CR; tateru(x, SEN.y + 4*h*k*(1 - k), e.z, phi, Math.sin(k*Math.PI)*h*3); }); SND.kon(1); }
-  const x2 = x; if (koro){ SND.koro(koro); await tween(koro, (_, k)=>{ x = lerp(x2, x1, 1 - (1 - k)*(1 - k)); phi = -(x - x0)/CR; const w = sstep(.45, .9, k)*(1 - sstep(.92, 1, k)); tateru(x, SEN.y, SEN.z + SEN.saki*(1 - sstep(.62, 1, k)), phi, Math.sin(k*26)*.085*w); }); }
+  const x2 = x; if (koro){ SND.koro(koro/CLK.speed); await tween(koro, (_, k)=>{ x = lerp(x2, x1, 1 - (1 - k)*(1 - k)); phi = -(x - x0)/CR; const w = sstep(.45, .9, k)*(1 - sstep(.92, 1, k)); tateru(x, SEN.y, SEN.z + SEN.saki*(1 - sstep(.62, 1, k)), phi, Math.sin(k*26)*.085*w); }); }
   await tween(.22, (_, k)=>tateru(x, SEN.y - (CR*2 + .012)*k*k, SEN.z, phi)); coin.visible = false; SND.ochiru(); await wait(ato); for (const m of mita) m.ou(null, 6);
 }
 
@@ -135,7 +135,7 @@ async function nirehane(b, i){
   for (let n = 0; n < 2; n++){ await te(b, HIROGE, .24, 1, smooth, soto); await wait(.05); await te(b, AWASE, .09, 1, t=>t*t, soto); if (!i) SND.hakushu(b.s*1.1); await wait(.32); }
   await wait(.10); await te(b, ake, .44, 0); tonari(b, false, false);
 }
-async function tobira(k = 1, sec = 1.05){ SND.to(k, sec); const a = JIN.k || 0; await tween(sec, q=>{ JIN.k = lerp(a, k, q); JIN.open(JIN.k); }); }
+async function tobira(k = 1, sec = 1.05){ SND.to(k, sec/CLK.speed); const a = JIN.k || 0; await tween(sec, q=>{ JIN.k = lerp(a, k, q); JIN.open(JIN.k); }); }
 // 明るさ。社の中にいる間だけ暗くし、戸が開くにつれて目が慣れる
 const HIKARI = [[hemi, hemi.intensity], [key, key.intensity], [rim, rim.intensity]], akarusa = k=>{ for (const [l, v] of HIKARI) l.intensity = v*k; };
 /* 箱ごし：戸の前から、箱の向こうの鳥を見る */

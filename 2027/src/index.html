@@ -26,7 +26,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#4a5788;color:#fff8ea;overflow:hidden;overscroll-behavior:none;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;font-family:var(--min);font-weight:500}
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;font-family:var(--min);font-weight:500}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;padding:0;touch-action:manipulation}
 [hidden]{display:none!important}
@@ -85,12 +85,12 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 <button id="mou" class="fuda off"></button>
 <div id="waku" class="off"></div>
 <div id="maku"></div>
-<button id="touch" hidden></button>
+<button id="touch" aria-labelledby="say" hidden></button>
 <div id="acts" class="off"><button id="bImg" class="fuda"></button><button id="bTie" class="fuda"></button></div>
 <button id="snd"></button>
 <p id="cr" class="off"></p>
 <div id="photo" hidden><img id="shot" alt=""><p id="hold"></p><div><button id="bShare" class="fuda"></button><button id="bClose" class="fuda"></button></div></div>
-<div id="veil"></div>
+<div id="veil">鳥みくじ</div>
 <script>
 <!--@js-->
 </script>

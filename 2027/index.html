@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#4a5788">
 <title>鳥みくじ -ToriMikuji-</title>
-<meta property="og:type" content="website"><meta property="og:title" content="鳥みくじ"><meta property="og:description" content="だれに引いてもらう？"><meta property="og:url" content="https://mikookame.github.io/torimikuji/2027/"><meta property="og:image" content="https://mikookame.github.io/torimikuji/2027/ogp.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:title" content="鳥みくじ"><meta property="og:description" content="だれに引いてもらう？"><meta property="og:url" content="https://mikookame.github.io/torimikuji/2027/"><meta property="og:image" content="https://mikookame.github.io/torimikuji/2027/ogp.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="五羽参り"><meta property="og:locale" content="ja_JP"><meta name="description" content="だれに引いてもらう？"><meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="https://mikookame.github.io/torimikuji/2027/">
 <link rel="icon" type="image/png" sizes="48x48" href="icon-48.png"><link rel="icon" type="image/png" sizes="512x512" href="icon-512.png"><link rel="apple-touch-icon" sizes="180x180" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="鳥みくじ">
 <!--
   鳥みくじ -ToriMikuji-
@@ -27,7 +27,7 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#4a5788;color:#fff8ea;overflow:hidden;overscroll-behavior:none;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;font-family:var(--min);font-weight:500}
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;font-family:var(--min);font-weight:500}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;padding:0;touch-action:manipulation}
 [hidden]{display:none!important}
@@ -86,12 +86,12 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 <button id="mou" class="fuda off"></button>
 <div id="waku" class="off"></div>
 <div id="maku"></div>
-<button id="touch" hidden></button>
+<button id="touch" aria-labelledby="say" hidden></button>
 <div id="acts" class="off"><button id="bImg" class="fuda"></button><button id="bTie" class="fuda"></button></div>
 <button id="snd"></button>
 <p id="cr" class="off"></p>
 <div id="photo" hidden><img id="shot" alt=""><p id="hold"></p><div><button id="bShare" class="fuda"></button><button id="bClose" class="fuda"></button></div></div>
-<div id="veil"></div>
+<div id="veil">鳥みくじ</div>
 <script>
 /* ======== 00_tools.js ======== */
 function ToriMikuji(DATA){
@@ -232,13 +232,14 @@ const wareki = day=>{ const [y, m, d] = day.split('-').map(Number), r = y - 2018
    覚えておくもの：引いたくじ（日・鳥・運勢・結んだか）、五羽そろったお祝い（日・演目・見たか・これまでに見た演目）、音の ON/OFF
    ===================================================================== */
 const SAVE = (()=>{
-  const KEY = 'tori-mikuji-' + DATA.nen; let d = {log:[], snd:1, mita:[]};
+  const KEY = 'tori-mikuji-' + DATA.nen; let d = {log:[], snd:1, mita:[]}, mae = null;           // mae：最後に読み書きした中身
   /* お祝い：iwai はその日の分 {day, k, mi}、mita は見た演目（新しい物が後ろ）。四つとも見たら、最後の一つだけを残して一巡りやり直す */
   const hitomawari = l=>ENMOKU.every(k=>l.includes(k)) ? l.slice(-1) : l, iwai = o=>{ const w = o.iwai; if (w && ENMOKU.includes(w.k) && /^\d{4}-\d\d-\d\d$/.test(w.day)) d.iwai = {day:w.day, k:w.k, mi:w.mi ? 1 : 0}; d.mita = hitomawari((Array.isArray(o.mita) ? o.mita : []).filter(k=>ENMOKU.includes(k))); };
   if (Q.has('reset')) try { localStorage.removeItem(KEY); } catch (e) {}
-  try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.log)) d = {log:o.log.filter(r=>r && BIRDS[r.b] && UN[r.un] && /^\d{4}-\d\d-\d\d$/.test(r.day)), snd:o.snd === 0 ? 0 : 1, mita:[]}, iwai(o); } catch (e) {}
-  const put = ()=>{ try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} };   // 使えない所（一部のアプリの中など）では、開いている間だけ覚える
+  try { const o = JSON.parse(mae = localStorage.getItem(KEY)); if (o && Array.isArray(o.log)) d = {log:o.log.filter(r=>r && BIRDS[r.b] && UN[r.un] && /^\d{4}-\d\d-\d\d$/.test(r.day)), snd:o.snd === 0 ? 0 : 1, mita:[]}, iwai(o); } catch (e) {}
+  const put = ()=>{ try { const s = JSON.stringify(d); localStorage.setItem(KEY, s); mae = s; } catch (e) {} };   // 使えない所（一部のアプリの中など）では、開いている間だけ覚える
   return {
+    get hoka(){ try { const s = localStorage.getItem(KEY); return s !== null && s !== mae; } catch (e) { return false; } },      // 別のタブが書きかえたか
     get log(){ return d.log; }, get snd(){ return d.snd; }, set snd(v){ d.snd = v; put(); },
     of:id=>d.log.find(r=>r.b === id && r.day === today()),                                  // きょう、その鳥が引いた分
     add:(id, un)=>{ const r = {day:today(), b:id, un, tied:0}; d.log.push(r); put(); return r; },
@@ -256,7 +257,7 @@ const SAVE = (()=>{
    ===================================================================== */
 const canvas = $('gl');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'}); }
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false, powerPreference:'high-performance'}); if (!renderer.capabilities.isWebGL2) throw 0; }
 catch (e) { $('veil').textContent = FUMI.error; return; }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1186,7 +1187,7 @@ async function nageru(b, {hi = .24, sec = .74, x0 = .070, hane = [[.062, .32, -.
   await tween(sec, (_, k)=>{ const s = clamp((k - .10)/.90)*mawaru*TAU; tateru(lerp(a.x, e.x, k), lerp(a.y, e.y, k) + 4*hi*k*(1 - k), lerp(a.z, e.z, 1 - Math.pow(1 - k, 2.6)), 0, 0);      // 先に前へ出してから回す（すぐ上げると、顔を通る）
     coin.quaternion.premultiply(_q.setFromAxisAngle(JIKU.x, -s)); if (k < .16) coin.quaternion.slerp(q, 1 - k/.16); });
   let x = x0, phi = 0; if (hane.length || koro) SND.kon(0); for (const [h, t, dx] of hane){ const x2 = x; await tween(t, (_, k)=>{ x = x2 + dx*k; phi = -(x - x0)/CR; tateru(x, SEN.y + 4*h*k*(1 - k), e.z, phi, Math.sin(k*Math.PI)*h*3); }); SND.kon(1); }
-  const x2 = x; if (koro){ SND.koro(koro); await tween(koro, (_, k)=>{ x = lerp(x2, x1, 1 - (1 - k)*(1 - k)); phi = -(x - x0)/CR; const w = sstep(.45, .9, k)*(1 - sstep(.92, 1, k)); tateru(x, SEN.y, SEN.z + SEN.saki*(1 - sstep(.62, 1, k)), phi, Math.sin(k*26)*.085*w); }); }
+  const x2 = x; if (koro){ SND.koro(koro/CLK.speed); await tween(koro, (_, k)=>{ x = lerp(x2, x1, 1 - (1 - k)*(1 - k)); phi = -(x - x0)/CR; const w = sstep(.45, .9, k)*(1 - sstep(.92, 1, k)); tateru(x, SEN.y, SEN.z + SEN.saki*(1 - sstep(.62, 1, k)), phi, Math.sin(k*26)*.085*w); }); }
   await tween(.22, (_, k)=>tateru(x, SEN.y - (CR*2 + .012)*k*k, SEN.z, phi)); coin.visible = false; SND.ochiru(); await wait(ato); for (const m of mita) m.ou(null, 6);
 }
 
@@ -1227,7 +1228,7 @@ async function nirehane(b, i){
   for (let n = 0; n < 2; n++){ await te(b, HIROGE, .24, 1, smooth, soto); await wait(.05); await te(b, AWASE, .09, 1, t=>t*t, soto); if (!i) SND.hakushu(b.s*1.1); await wait(.32); }
   await wait(.10); await te(b, ake, .44, 0); tonari(b, false, false);
 }
-async function tobira(k = 1, sec = 1.05){ SND.to(k, sec); const a = JIN.k || 0; await tween(sec, q=>{ JIN.k = lerp(a, k, q); JIN.open(JIN.k); }); }
+async function tobira(k = 1, sec = 1.05){ SND.to(k, sec/CLK.speed); const a = JIN.k || 0; await tween(sec, q=>{ JIN.k = lerp(a, k, q); JIN.open(JIN.k); }); }
 // 明るさ。社の中にいる間だけ暗くし、戸が開くにつれて目が慣れる
 const HIKARI = [[hemi, hemi.intensity], [key, key.intensity], [rim, rim.intensity]], akarusa = k=>{ for (const [l, v] of HIKARI) l.intensity = v*k; };
 /* 箱ごし：戸の前から、箱の向こうの鳥を見る */
@@ -1395,7 +1396,7 @@ const SCRIPT = {
 const SND = (()=>{
   let ac = null, bus, out, rev, white, n = 0; const h = ()=>hash(n++*7 + 3);
   function init(){
-    if (ac){ if (ac.state !== 'running') ac.resume().catch(()=>{}); KYOKU.onoff(SAVE.snd); KOE.onoff(SAVE.snd); return; }
+    if (ac){ if (ac.state !== 'running') ac.resume().catch(()=>{}); out.gain.setTargetAtTime(SAVE.snd ? 2 : 0, ac.currentTime, .015); KYOKU.onoff(SAVE.snd); KOE.onoff(SAVE.snd); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A();
     const c = ac.createDynamicsCompressor(), up = ac.createGain(); c.threshold.value = -6; c.knee.value = 12; c.ratio.value = 3; c.attack.value = .01; c.release.value = .25; up.gain.value = 1.15; bus = c; out = ac.createGain(); out.gain.value = 2.0; out.connect(c); c.connect(up); up.connect(ac.destination);
     const N = ac.sampleRate; white = ac.createBuffer(1, N*2, N); { const d = white.getChannelData(0), r = mulberry(11); for (let i = 0; i < d.length; i++) d[i] = r()*2 - 1; }
@@ -1408,7 +1409,7 @@ const SND = (()=>{
     const e = ac.createGain(), s = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (p.pan) p.pan.value = pan; e.gain.value = 0; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.setTargetAtTime(0, t + a, (dur - a)/4.6); s.gain.value = send;
     const all = [src, ...chain, e, p, s]; for (let i = 0; i < all.length - 3; i++) all[i].connect(all[i + 1]); e.connect(p); p.connect(out); p.connect(s); s.connect(rev); src.start(t, src.buffer ? h()*1.5 : undefined); src.stop(t + dur + .02); src.onended = ()=>{ for (const q of all) q.disconnect(); };
   }
-  const noise = (t, dur, f, {type = 'bandpass', q = 1, g = .2, a = .002, f1 = 0, send = .15, pan = 0} = {})=>{ const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = white; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + dur); put(s, [b], t, dur, g, a, send, pan); };
+  const noise = (t, dur, f, {type = 'bandpass', q = 1, g = .2, a = .002, f1 = 0, send = .15, pan = 0} = {})=>{ const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = white; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + dur); put(s, [b], t, dur, g, a, send, pan); };
   const tone = (t, dur, f, {type = 'sine', g = .1, a = .002, f1 = 0, send = .2, pan = 0} = {})=>{ const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); put(o, [], t, dur, g, a, send, pan); };
   /* 真鍮の五円玉：穴のある薄い円板。高い倍音が、ずれて鳴る */
   const kin = (t, g, k = 1)=>{ [[3480, .42, 1], [5210, .50, .8], [7930, .34, .55], [10900, .20, .34]].forEach(([f, d, m])=>tone(t, d*(.8 + h()*.3), f*k*(1 + (h() - .5)*.012), {g:g*m, a:.001, send:.28})); noise(t, .012, 6200, {q:.8, g:g*1.1, a:.0008}); };
@@ -1922,7 +1923,7 @@ onTick(()=>{ for (const g of musubi.values()) g.userData.m.rotation.x = Math.sin
 
 /* ---- 選ぶ ---- */
 async function erabu(id){
-  if (STATE !== 'home') return; STATE = 'trip'; SND.init(); UI.home(false);
+  if (STATE !== 'home') return; asa(); STATE = 'trip'; SND.init(); UI.home(false);
   const b = HOME[id], rec = SAVE.of(id), c = NOW = {id, b, mates:[], rec, again:!!rec, un:rec ? rec.un : 0}; b.free = false; b.face(); b.eye = null; EDA.tags[id].userData.kv = 1.6; b.naku();        // 呼ばれて、返事をする
   if (rec) return mouIchido(c);
   await b.deru(); camGo(markShot(c), 1.5); await SCRIPT[id].kuru(c);
@@ -1986,7 +1987,7 @@ async function mouIchido(c){
   kuji.set(1); kuji.flip = Math.PI; HOLD.mode = null; scene.attach(kuji.g); kuji.g.visible = true; kuji.g.position.copy(from); kuji.g.rotation.set(0, 0, 0); kuji.g.scale.setScalar(.35);
   camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1;
   /* 鳥が先に降りて、紙は後を追う。枝の鳥のくちばしより手前へ離してから下ろす（まっすぐ下ろすと、枝の鳥と、降りていく鳥を突き抜ける） */
-  const A = wait(.90).then(()=>{ const G = ageru(1.0); GA.via = TEMAE; return G; }); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
+  const A = wait(.90).then(()=>{ const G = ageru(1.0); GA.via = TEMAE; return G; }); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; CLK.speed = 1; STATE = 'result'; await hiraku(c);
 }
 
 /* ---- 枝に結ぶ ---- */
@@ -2007,7 +2008,7 @@ async function musubiHe(){
 function fuda(id, kick = true){ const r = SAVE.of(id); EDA.mark(id, r ? (id === 'uso' ? DAIKICHI : r.un) : null); if (kick && r) EDA.tags[id].userData.kv = 2.2; }
 
 /* ---- 枝の前 ---- */
-function ieHe(){ STATE = 'home'; CLK.speed = 1; for (const id of IDS){ HOME[id].free = true; HOME[id].nextIdle = Math.min(HOME[id].nextIdle, 4); } camSet(SHOT.home); UI.home(true); }
+function ieHe(){ STATE = 'home'; CLK.speed = 1; for (const id of IDS){ HOME[id].free = true; HOME[id].nextIdle = Math.min(HOME[id].nextIdle, 4); } camSet(SHOT.home); UI.home(true); asa(); }
 
 /* ======== 72_iwai.js ======== */
 /* =====================================================================
@@ -2066,9 +2067,10 @@ function utsushi(s, f, A = CAM.aspect){ const {at, ...rest} = Object.assign({}, 
 
 /* ---- 画像（1080 × 1350）：最後の絵に、五枚の運勢の札と、演目の名前・日付を載せる ---- */
 function shootIwai(){
+  const [cv, x] = shiro();
   const E = IWAI[MAI], keep = Object.assign({}, CAM, {at:CAM.at.clone()}), birds5 = goha().map(b=>({b, p:b.pos.clone(), yaw:b.yaw, look:Object.assign({}, b.look), cur:b.cur, t:b.mix.clipAction(CLIP[b.cur]).time, eye:b.eye}));
   const {cam, mae, ato} = E.sha(); camSet(cam); CAM.sway = 0; renderer.setPixelRatio(1); renderer.setSize(PHOTO.W, PHOTO.H, false); camApply(PHOTO.W/PHOTO.H); const back = mae && mae(); paint(PHOTO.W/PHOTO.H); if (back) back(); if (ato) ato();
-  const cv = document.createElement('canvas'); cv.width = PHOTO.W; cv.height = PHOTO.H; const x = cv.getContext('2d'); x.drawImage(canvas, 0, 0); if (E.fuchi){ x.strokeStyle = '#fffdf8'; x.lineWidth = 48; x.strokeRect(0, 0, PHOTO.W, PHOTO.H); } goMai(x); photoText(x);
+  x.drawImage(canvas, 0, 0); if (E.fuchi){ x.strokeStyle = '#fffdf8'; x.lineWidth = 48; x.strokeRect(0, 0, PHOTO.W, PHOTO.H); } goMai(x); photoText(x);
   renderer.setPixelRatio(dpr); fit(); const {at, ...rest} = keep; CAM.at.copy(at); Object.assign(CAM, rest); for (const {b, p, yaw, look, cur, t, eye} of birds5){ b.set(p, yaw); Object.assign(b.look, look); b.eye = eye; b.mix.stopAllAction(); b.yomu(); b.acts.clear(); b.blend.clear(); b.play(cur, {fade:0}).time = t; b.tick(0); } paint(); return cv;
 }
 // 鳥を、決めた姿で止める。動きの名前・その秒・目・首（上下・左右・かしげ）
@@ -2203,7 +2205,7 @@ function goMai(x){
         const near = goha().reduce((a, b)=>a.pos.distanceTo(P[i]) < b.pos.distanceTo(P[i]) ? a : b); for (const b of goha()) b.watch(P[i], 6); wait(.25).then(()=>{ near.eye = 'smile'; near.once('hop', {sec:.40}); }); if (i === 0) wait(D*.80).then(()=>camGo({at:v3(0, 1.16, .9), w:1.06, h:1.75, yaw:0, el:.012, oy:-.02, ox:0}, D*2.4)); await wait(D);
       }
       /* 風。花びらが横へ流れる間に、頭の上の枝の下まで引く。五羽が歌う */
-      for (const b of goha()){ b.eye = null; b.face(.16, -.35, 0, 5); } SND.kaze(4.8); kazaru(KIME_E); U.visible = true; chiru(74, 4.6); await wait(.5); camGo(KIME_E, 3.4); tween(5.0, k=>tumoru(k), t=>t); await wait(1.4); for (const b of goha()) b.face(.10, 0, 0, 5);
+      for (const b of goha()){ b.eye = null; b.face(.16, -.35, 0, 5); } SND.kaze(4.8, .55); kazaru(KIME_E); U.visible = true; chiru(74, 4.6); await wait(.5); camGo(KIME_E, 3.4); tween(5.0, k=>tumoru(k), t=>t); await wait(1.4); for (const b of goha()) b.face(.10, 0, 0, 5);
       await haku(); yamaon(); utau(); goha().forEach((b, i)=>wait(i*.09).then(()=>{ b.eye = 'smile'; b.play('sing_hop', {fade:.18}); })); for (let i = 0; i < 3; i++) wait(i*.3).then(()=>fly.burst('kin', fromScreen(lerp(-.6, .6, i/2), 1.05, CAM.d*.80), 12, {wide:.40, size:CAM.d*.30})); await wait(3.2);
       (async ()=>{ for (let i = 0; MAI === 'mankai'; i++){ await wait(.45); if (STATE === 'iwai') fly.burst('ume', fromScreen(lerp(-1.2, .9, hash(i*5 + 1)), 1.08, CAM.d*lerp(.62, 1.0, hash(i*5 + 2))), 2, {wide:.12, vx:.30, size:CAM.d*.28}); } })();
     },
@@ -2223,6 +2225,8 @@ function goMai(x){
    画像：1080 × 1350。くじが右、鳥が左。画面と同じ舞台を、画像用の構図で一枚だけ描く
    ===================================================================== */
 const PHOTO = {W:1080, H:1350, url:null, file:null};
+// 焼く紙。取れない端末では、舞台を動かす前にここでやめる
+const shiro = ()=>{ const cv = document.createElement('canvas'); cv.width = PHOTO.W; cv.height = PHOTO.H; const x = cv.getContext('2d'); if (!x) throw new Error('canvas'); return [cv, x]; };
 // 鳥の姿は、運勢ごとに決めた一瞬
 const POSE = {大吉:['sing_hop', .62], 中吉:['sing', .70], 小吉:['idle', .5], 吉:['idle', .3], 末吉:['sit', 1.0], 凶:['idle', .3]};
 function photoShot(c){
@@ -2230,6 +2234,7 @@ function photoShot(c){
   return {cam:{at:v3(0, 0, MARK.z), w, h:0, yaw:0, el:.03, oy:-.335, ox:-.281}, ga:{x:.425, y:.05, h:.872, rate:.40, tilt:-.022}};
 }
 function shoot(c){
+  const [cv, x] = shiro();
   const un = c.id === 'uso' ? DAIKICHI : c.un, name = UN[un].name, keep = {ga:Object.assign({}, GA), cam:Object.assign({}, CAM, {at:CAM.at.clone()})}, all = minna(c), n = all.length;
   const pose = all.map(b=>({b, p:b.pos.clone(), yaw:b.yaw, look:Object.assign({}, b.look), tj:b.tj.map(t=>t.k)}));
   /* 並べて、決めた姿にする */
@@ -2240,7 +2245,7 @@ function shoot(c){
   renderer.setPixelRatio(1); renderer.setSize(PHOTO.W, PHOTO.H, false); camApply(PHOTO.W/PHOTO.H);
   const back = un === DAIKICHI ? fly.still('kin', i=>{ const d = CAM.d*lerp(.72, 1.35, hash(i*7 + 5)); return {p:fromScreen(lerp(-.97, -.02, hash(i*7 + 6)), lerp(-.42, .95, (i + hash(i*7 + 8))/26), d), s:CAM.d*.62}; }, 26) : null;   // 大吉の紙吹雪
   paint(PHOTO.W/PHOTO.H); if (back) back();
-  const cv = document.createElement('canvas'); cv.width = PHOTO.W; cv.height = PHOTO.H; const x = cv.getContext('2d'); x.drawImage(canvas, 0, 0); photoText(x);
+  x.drawImage(canvas, 0, 0); photoText(x);
   /* 元に戻す */
   for (const o of yose) o.visible = true;
   renderer.setPixelRatio(dpr); fit(); Object.assign(GA, keep.ga); const {at, ...rest} = keep.cam; CAM.at.copy(at); Object.assign(CAM, rest); for (const {b, p, yaw, look, tj} of pose){ b.set(p, yaw); Object.assign(b.look, look); b.tj.forEach((t, j)=>{ t.k = tj[j]; }); b.mix.stopAllAction(); b.yomu(); b.acts.clear(); b.blend.clear(); const y = YOSU[name]; b.play(y.clip, {fade:0}); }
@@ -2251,13 +2256,13 @@ function photoText(x){
 }
 const kotoba = c=>{ const t = c.id !== 'uso' ? FUMI.share.text : c.naosu ? FUMI.share.uso : FUMI.share.honto; return t.replace('{bird}', BIRDS[c.id].name).replace('{rank}', UN[c.un].name); };
 function openPhoto(){
-  const c = NOW, w = STATE === 'iwai' && MAI; if (!w && (!c || STATE !== 'result')) return; STATE = 'photo'; const cv = w ? shootIwai() : shoot(c), url = cv.toDataURL('image/jpeg', .93), bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  let file = null; try { file = new File([u8], `torimikuji-${w ? today() + '-' + w : c.rec.day + '-' + c.id}.jpg`, {type:'image/jpeg'}); } catch (e) {} PHOTO.file = file; PHOTO.url = url; PHOTO.text = w ? enmokuBun() : kotoba(c); UI.photo(url);
+  const c = NOW, w = STATE === 'iwai' && MAI; if (!w && (!c || STATE !== 'result')) return; let cv; try { cv = w ? shootIwai() : shoot(c); } catch (e) { console.error(e); return; } STATE = 'photo'; const url = cv.toDataURL('image/jpeg', .93), bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  let file = null; try { file = new File([u8], `torimikuji-${w ? HARE.day + '-' + w : c.rec.day + '-' + c.id}.jpg`, {type:'image/jpeg'}); } catch (e) {} PHOTO.file = file; PHOTO.url = url; PHOTO.text = w ? enmokuBun() : kotoba(c); UI.photo(url);
 }
 function closePhoto(){ if (STATE !== 'photo') return; STATE = MAI ? 'iwai' : 'result'; UI.photo(null); }
 async function kyoyu(){
   const d = {files:[PHOTO.file], text:PHOTO.text}; if (/^https?:$/.test(location.protocol)) d.text += '\n' + location.href.split(/[?#]/)[0];
-  try { await navigator.share(d); } catch (e) { if (e && e.name !== 'AbortError') hozon(); }
+  try { await navigator.share(d); } catch (e) { if (e && e.name !== 'AbortError' && e.name !== 'InvalidStateError') hozon(); }
 }
 function hozon(){ const a = document.createElement('a'); a.href = PHOTO.url; a.download = PHOTO.file ? PHOTO.file.name : 'torimikuji.jpg'; document.body.append(a); a.click(); a.remove(); }
 
@@ -2354,7 +2359,7 @@ const UI = (()=>{
   function init(){
     $('title').textContent = FUMI.title; const r = document.createElement('small'); r.textContent = FUMI.roma; $('title').append(r); r.lang = 'en'; $('cr').textContent = FUMI.credit;
     for (const id of IDS){ const b = document.createElement('button'); b.setAttribute('aria-label', `${BIRDS[id].name}（${BIRDS[id].shu}）`); b.onclick = ()=>erabu(id); $('hits').append(b); hits[id] = b; }
-    $('touch').onclick = touched; $('bTie').onclick = ()=>{ SND.init(); STATE === 'iwai' ? iwaiOwari() : musubiHe(); }; $('mou').onclick = ()=>{ SND.init(); if (STATE === 'home') iwau(); }; $('bImg').onclick = openPhoto; $('bImg').textContent = B.image; $('bClose').textContent = B.close; $('bClose').onclick = closePhoto; $('hold').textContent = B.hold; $('hold').hidden = !coarse;
+    $('touch').onclick = touched; $('bTie').onclick = ()=>{ SND.init(); STATE === 'iwai' ? iwaiOwari() : musubiHe(); }; $('mou').onclick = ()=>{ SND.init(); asa(); if (STATE === 'home' && SAVE.sorotta) iwau(); }; $('bImg').onclick = openPhoto; $('bImg').textContent = B.image; $('bClose').textContent = B.close; $('bClose').onclick = closePhoto; $('hold').textContent = B.hold; $('hold').hidden = !coarse;
     const snd = ()=>{ $('snd').textContent = `${B.sound} ${SAVE.snd ? 'ON' : 'OFF'}`; $('snd').setAttribute('aria-pressed', !!SAVE.snd); }; $('snd').onclick = ()=>{ SAVE.snd = SAVE.snd ? 0 : 1; SND.init(); snd(); if (SAVE.snd) setTimeout(()=>SND.coin(1), 60); }; snd();
     addEventListener('pointerdown', ()=>SND.init(), {passive:true}); for (const e of ['gesturestart', 'contextmenu']) document.addEventListener(e, v=>{ if (v.target.id !== 'shot') v.preventDefault(); });
   }
@@ -2398,15 +2403,17 @@ function hakaru(ms){
 }
 const STEP = Q.has('step');
 let DAY = today();
+const saita = ()=>IWAI.mankai.saki(SAVE.sorotta && !!SAVE.iwai.mi && SAVE.iwai.k === 'mankai');       // 満開を見た日は、開き直しても咲いている
+// 日付が変わったら、また引ける。枝の前で何かを押した時と、枝の前へ戻った時にも見る（0 時の直後に、きのうの札のまま演目を始めると、きょうのくじが無くて止まる）
+function asa(){ if (document.hidden || STATE !== 'home' || today() === DAY) return; DAY = today(); for (const id of IDS) fuda(id, false); saita(); UI.home(true); }
 async function boot(){
   KOE.shitaku();                                            // 待たない。間に合わなくても、鳴かないだけで始められる
-  await Promise.all(['500 40px Miku', '800 40px Miku'].map(f=>document.fonts.load(f, '鳥')));
+  await Promise.all(['500 40px Miku', '800 40px Miku'].map(f=>document.fonts.load(f, '鳥').catch(()=>{})));
   await Promise.all([loadBirds(), loadKao()]); buildJinja(); buildMori(); buildEda(); fit(); UI.init();
   for (const id of IDS){ const b = HOME[id] = hatch(id), P = EDA.perch[id]; b.air = true; b.set(P.p, P.yaw); }
-  const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); yokeru(); for (const id of IDS) fuda(id, false); const saita = ()=>IWAI.mankai.saki(SAVE.sorotta && !!SAVE.iwai.mi && SAVE.iwai.k === 'mankai'); saita();       // 満開を見た日は、開き直しても咲いている
-  const asa = ()=>{ if (!document.hidden && today() !== DAY && STATE === 'home'){ DAY = today(); for (const id of IDS) fuda(id, false); saita(); UI.home(true); } };   // 日付が変わったら、また引ける
-  document.addEventListener('visibilitychange', asa); setInterval(asa, 15000);
-  canvas.addEventListener('webglcontextlost', e=>e.preventDefault()); canvas.addEventListener('webglcontextrestored', ()=>location.reload());   // 描画が落ちたら開き直す。引いたくじは残っている
+  const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); yokeru(); for (const id of IDS) fuda(id, false); saita();
+  document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && SAVE.hoka) location.reload(); else asa(); }); setInterval(asa, 1000);      // 別のタブで引いていたら、開き直して読む（こちらの古い記録で上書きしない）
+  canvas.addEventListener('webglcontextlost', e=>{ e.preventDefault(); setTimeout(()=>{ if (renderer.getContext().isContextLost()) location.reload(); }, 3000); }); canvas.addEventListener('webglcontextrestored', ()=>location.reload());   // 描画が落ちたら開き直す（戻る合図が来ない時も、三秒で）。引いたくじは残っている
   ieHe(); frame(0); renderer.compile(scene, camera); $('veil').classList.add('off'); setTimeout(KYOKU.shitaku, 900);
   let last = performance.now(); const loop = now=>{ requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden) return; hakaru(ms); frame(Math.min(.05, ms/1000)); };
   if (!STEP) requestAnimationFrame(loop);

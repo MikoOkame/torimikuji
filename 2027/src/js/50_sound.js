@@ -4,7 +4,7 @@
 const SND = (()=>{
   let ac = null, bus, out, rev, white, n = 0; const h = ()=>hash(n++*7 + 3);
   function init(){
-    if (ac){ if (ac.state !== 'running') ac.resume().catch(()=>{}); KYOKU.onoff(SAVE.snd); KOE.onoff(SAVE.snd); return; }
+    if (ac){ if (ac.state !== 'running') ac.resume().catch(()=>{}); out.gain.setTargetAtTime(SAVE.snd ? 2 : 0, ac.currentTime, .015); KYOKU.onoff(SAVE.snd); KOE.onoff(SAVE.snd); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A();
     const c = ac.createDynamicsCompressor(), up = ac.createGain(); c.threshold.value = -6; c.knee.value = 12; c.ratio.value = 3; c.attack.value = .01; c.release.value = .25; up.gain.value = 1.15; bus = c; out = ac.createGain(); out.gain.value = 2.0; out.connect(c); c.connect(up); up.connect(ac.destination);
     const N = ac.sampleRate; white = ac.createBuffer(1, N*2, N); { const d = white.getChannelData(0), r = mulberry(11); for (let i = 0; i < d.length; i++) d[i] = r()*2 - 1; }
@@ -17,7 +17,7 @@ const SND = (()=>{
     const e = ac.createGain(), s = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (p.pan) p.pan.value = pan; e.gain.value = 0; e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(g, t + a); e.gain.setTargetAtTime(0, t + a, (dur - a)/4.6); s.gain.value = send;
     const all = [src, ...chain, e, p, s]; for (let i = 0; i < all.length - 3; i++) all[i].connect(all[i + 1]); e.connect(p); p.connect(out); p.connect(s); s.connect(rev); src.start(t, src.buffer ? h()*1.5 : undefined); src.stop(t + dur + .02); src.onended = ()=>{ for (const q of all) q.disconnect(); };
   }
-  const noise = (t, dur, f, {type = 'bandpass', q = 1, g = .2, a = .002, f1 = 0, send = .15, pan = 0} = {})=>{ const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = white; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + dur); put(s, [b], t, dur, g, a, send, pan); };
+  const noise = (t, dur, f, {type = 'bandpass', q = 1, g = .2, a = .002, f1 = 0, send = .15, pan = 0} = {})=>{ const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = white; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + dur); put(s, [b], t, dur, g, a, send, pan); };
   const tone = (t, dur, f, {type = 'sine', g = .1, a = .002, f1 = 0, send = .2, pan = 0} = {})=>{ const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); put(o, [], t, dur, g, a, send, pan); };
   /* 真鍮の五円玉：穴のある薄い円板。高い倍音が、ずれて鳴る */
   const kin = (t, g, k = 1)=>{ [[3480, .42, 1], [5210, .50, .8], [7930, .34, .55], [10900, .20, .34]].forEach(([f, d, m])=>tone(t, d*(.8 + h()*.3), f*k*(1 + (h() - .5)*.012), {g:g*m, a:.001, send:.28})); noise(t, .012, 6200, {q:.8, g:g*1.1, a:.0008}); };
