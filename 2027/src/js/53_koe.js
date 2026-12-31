@@ -2,12 +2,13 @@
    鳥の声：N が「鳥の声」（torinokoe）で作った声を、音にして鳴らす。元は src/data/koe/<鳥>.json
    作り方も鳴らし方も、羽結びと同じ計算（recPrime・callRec）。線ごとに発振器を一本立て、線のとおりの高さで鳴らす。鳴く時は、声の真ん中の高さが、
    いま笙の鳴らしている和音のいちばん近い音に来るように、声をまるごと早回し・遅回しにする。だから曲と濁らない
+   Sub（sh）だけは、羽結びにまだ無い（2026-12-31）。torinokoe の build() に合わせた
    声のある鳥だけが鳴く。くちばしは動かさない（口パクはモデルにまだ無い）
    ===================================================================== */
 const KOE = (()=>{
   const SR = 48000, R = {}, OTO = .048, OKURI = .30, ss = x=>smooth(clamp(x)), kiroku = []; let bus = null;      // OTO：大きさ。羽結びで、曲と声の大きさの差を測って合わせた（README の「声」）
   /* ---- torinokoe の形を読む ---- */
-  const HAJIME = {wv:'sine', hb:[1], hm:20, vol:100, mute:false, ru:0, rr:180, ji:0, nz:0, db:0}, HAJIME_E = {at:6, dc:80, su:100, rl:30};
+  const HAJIME = {wv:'sine', hb:[1], hm:20, vol:100, mute:false, ru:0, rr:180, ji:0, nz:0, db:0, sh:0}, HAJIME_E = {at:6, dc:80, su:100, rl:30};
   function yomu(o){
     const aru = q=>Object.fromEntries(Object.entries(q).filter(([, v])=>v !== null && v !== undefined)), L = Array.isArray(o.voices) && o.voices.length ? o.voices : [{wv:o.wave, hb:o.hb, hm:o.par && o.par.hm, env:o.env}];      // 後ろは、道具の初めの形（声が一種類）
     const V = [0, 1, 2, 3].map(i=>{ const q = aru(L[i] || {}); return {...HAJIME, ...q, E:{...HAJIME_E, ...(q.E || q.env)}}; }); return {V, S:o.strokes.filter(s=>s.p && s.p.length && !V[s.v || 0].mute)};
@@ -36,7 +37,9 @@ const KOE = (()=>{
       const o = V[s.v || 0], E = o.E, t0 = at(s) - t00, dur = Math.max(.02, owari(s) - at(s)), a = Math.min(E.at/1000, dur/2), r = Math.min(E.rl/1000, dur - a), dc = Math.max(.005, E.dc/1000), su = E.su/100, te = dur - r, lv = t=>t < a ? ss(t/a) : t < a + dc ? 1 + (su - 1)*ss((t - a)/dc) : su, n = Math.max(16, Math.ceil(dur*8000)), ga = new Float32Array(n), f = takasa(s.p, dur), end = t0 + dur + .01;
       for (let i = 0; i < n; i++){ const t = dur*i/(n - 1); ga[i] = .5*o.vol/100*(t > te ? lv(te)*(1 - ss((t - te)/Math.max(1e-4, r))) : lv(t)); }
       let m = 0; for (const v of f) m += Math.log2(v); lw += owari(s) - at(s); ls += m/f.length*(owari(s) - at(s));                                     // 声の真ん中の高さ。線の長さで重みを付けた平均
-      const G = v=>{ const g = oc.createGain(); g.gain.value = v; return g; }, g = G(0), hon = (cent, seed)=>{ const q = oc.createOscillator(), h = G(o.db > 0 ? .5 : 1); q.setPeriodicWave(W[s.v || 0]); q.frequency.setValueCurveAtTime(f, t0, dur); if (o.ji > 0 || cent) q.detune.setValueCurveAtTime(furue(dur, o.ji, seed).map(x=>x + cent), t0, dur); q.connect(h).connect(g); q.start(t0); q.stop(end); };
+      const G = v=>{ const g = oc.createGain(); g.gain.value = v; return g; }, g = G(0), hon = (cent, seed)=>{ const q = oc.createOscillator(), h = G(o.db > 0 ? .5 : 1), yure = o.ji > 0 || cent ? furue(dur, o.ji, seed).map(x=>x + cent) : null; let z = q; q.setPeriodicWave(W[s.v || 0]); q.frequency.setValueCurveAtTime(f, t0, dur); if (yure) q.detune.setValueCurveAtTime(yure, t0, dur);
+        if (o.sh > 0){ const k = o.sh/50, e = 1/Math.sqrt(1 + k*k/2), v = oc.createOscillator(), vg = G(k*e), am = G(e); v.frequency.setValueCurveAtTime(f.map(x=>x/2), t0, dur); if (yure) v.detune.setValueCurveAtTime(yure, t0, dur); v.connect(vg).connect(am.gain); q.connect(am); z = am; v.start(t0); v.stop(end); }      // sh：サブハーモニクス。一回ごとに強・弱と揺らす。速さは線の高さのちょうど半分。震え（ji）は、鳴らす側と同じ物を渡す（別の震えだと半分からずれて、濁り方が変わる）
+        z.connect(h).connect(g); q.start(t0); q.stop(end); };
       g.gain.setValueCurveAtTime(ga, t0, dur); hon(0, 1); if (o.db > 0) hon(o.db, 2); let out = g;                                                        // db：少しずらした二本目の声
       if (o.ru > 0){ const k = o.ru/100, am = G(1 - k/2), lf = oc.createOscillator(), lg = G(k/2); lf.frequency.value = o.rr || 180; lf.connect(lg).connect(am.gain); g.connect(am); out = am; lf.start(t0); lf.stop(end); }      // ru：大きさの速い震え
       out.connect(oc.destination);
