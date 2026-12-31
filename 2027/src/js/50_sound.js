@@ -1,15 +1,15 @@
 /* =====================================================================
-   音：鈴・賽銭・戸・紙・足音だけ。全部ここで合成する（音楽はない）
+   効果音：鈴・賽銭・戸・紙・足音。全部ここで合成する。曲は 51_fu.js（譜面）と 52_kyoku.js
    ===================================================================== */
 const SND = (()=>{
-  let ac = null, out, rev, white, n = 0; const h = ()=>hash(n++*7 + 3);
+  let ac = null, bus, out, rev, white, n = 0; const h = ()=>hash(n++*7 + 3);
   function init(){
-    if (ac){ if (ac.state !== 'running') ac.resume().catch(()=>{}); return; }
+    if (ac){ if (ac.state !== 'running') ac.resume().catch(()=>{}); KYOKU.onoff(SAVE.snd); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A();
-    const c = ac.createDynamicsCompressor(), up = ac.createGain(); c.threshold.value = -6; c.knee.value = 12; c.ratio.value = 3; c.attack.value = .01; c.release.value = .25; up.gain.value = 1.15; out = ac.createGain(); out.gain.value = 2.0; out.connect(c); c.connect(up); up.connect(ac.destination);
+    const c = ac.createDynamicsCompressor(), up = ac.createGain(); c.threshold.value = -6; c.knee.value = 12; c.ratio.value = 3; c.attack.value = .01; c.release.value = .25; up.gain.value = 1.15; bus = c; out = ac.createGain(); out.gain.value = 2.0; out.connect(c); c.connect(up); up.connect(ac.destination);
     const N = ac.sampleRate; white = ac.createBuffer(1, N*2, N); { const d = white.getChannelData(0), r = mulberry(11); for (let i = 0; i < d.length; i++) d[i] = r()*2 - 1; }
     const ir = ac.createBuffer(2, Math.round(N*1.1), N); for (let ch = 0; ch < 2; ch++){ const d = ir.getChannelData(ch), r = mulberry(21 + ch); let lp = 0; for (let i = 0; i < d.length; i++){ const t = i/N; lp += (r()*2 - 1 - lp)*lerp(.65, .12, Math.min(1, t/.8)); d[i] = lp*Math.exp(-t*5.2)*.5; } }   // 雪の境内：短く、こもった響き
-    rev = ac.createGain(); const hp = ac.createBiquadFilter(), cv = ac.createConvolver(); hp.type = 'highpass'; hp.frequency.value = 300; cv.buffer = ir; rev.connect(hp); hp.connect(cv); cv.connect(out); ac.resume().catch(()=>{});
+    rev = ac.createGain(); const hp = ac.createBiquadFilter(), cv = ac.createConvolver(); hp.type = 'highpass'; hp.frequency.value = 300; cv.buffer = ir; rev.connect(hp); hp.connect(cv); cv.connect(out); ac.resume().catch(()=>{}); KYOKU.onoff(SAVE.snd);
   }
   const ok = ()=>ac && SAVE.snd && ac.state === 'running';
   function put(src, chain, t, dur, g, a, send, pan){
@@ -22,7 +22,7 @@ const SND = (()=>{
   const kin = (t, g, k = 1)=>{ [[3480, .42, 1], [5210, .50, .8], [7930, .34, .55], [10900, .20, .34]].forEach(([f, d, m])=>tone(t, d*(.8 + h()*.3), f*k*(1 + (h() - .5)*.012), {g:g*m, a:.001, send:.28})); noise(t, .012, 6200, {q:.8, g:g*1.1, a:.0008}); };
   const ki = (t, g)=>{ noise(t, .070, 520*(.9 + h()*.2), {q:2.2, g:.30*g, send:.22}); tone(t, .085, 205*(.95 + h()*.1), {g:.16*g, f1:150, send:.2}); };      // 木に当たる
   const F = {
-    init, get ac(){ return ac; }, get out(){ return out; },
+    init, get ac(){ return ac; }, get out(){ return out; }, get bus(){ return bus; },
     step(s = 1){ if (!ok()) return; const t = ac.currentTime, u = 1/Math.sqrt(s); noise(t, .055, 3400*u*(.88 + h()*.24), {q:.7, g:.062*s, send:.08}); noise(t + .018 + h()*.008, .040, 5200*u, {q:.9, g:.030*s, send:.05}); tone(t, .045, 168*u, {g:.050*s, f1:90, send:.04}); },
     coin(k){ if (!ok()) return; const t = ac.currentTime + .01; if (k === 0){ kin(t, .020, 1); kin(t + .16, .012, 1.02); } else kin(t, k === 2 ? .013 : .030, k === 2 ? .97 : 1.01); },
     /* 賽銭：桟に当たる（i 0 が最初）・桟の上を転がる・箱の底に落ちて、先に入っていた銭に当たる */
@@ -33,7 +33,7 @@ const SND = (()=>{
     hakushu(s = 1){ if (!ok()) return; const t = ac.currentTime, u = 1/Math.sqrt(s); noise(t, .075, 1150*u, {q:.8, g:.30, a:.003, send:.34}); noise(t + .004, .045, 2700*u, {q:.9, g:.13, a:.002, send:.30}); tone(t, .085, 205*u, {g:.16, f1:118*u, a:.002, send:.25}); },
     /* 返事：澄んだ鈴が一つ。長く残る */
     rin(){ if (!ok()) return; const t = ac.currentTime + .02; [[1174.7, 2.8, 1], [1760, 2.3, .55], [2349.3, 1.9, .42], [3520, 1.2, .22], [4698.6, .8, .12]].forEach(([f, d, m], i)=>{ tone(t, d, f, {g:.050*m, a:.004, send:.55, pan:-.12}); tone(t, d*.9, f*1.0025, {g:.034*m, a:.004, send:.55, pan:.12}); }); for (let i = 0; i < 9; i++) tone(t + .10 + i*.085, .34, 3520*[1, 1.122, 1.335, 1.498][i*3%4], {g:.0075*(1 - i/11), a:.002, send:.6, pan:(i%3 - 1)*.4}); },
-    toku(on){ if (KYOKU) KYOKU.toku(on); },
+    toku(on){ KYOKU.toku(on); },
     /* 鈴：大きな本坪鈴。中の玉が何度も当たって、がらがら鳴る */
     suzu(i = 0){ if (!ok()) return; const t = ac.currentTime + .03; let d = 0; for (let j = 0; j < 11; j++){ const g = .052*Math.pow(1 - j/12, .7)*(.6 + h()*.6), w = 1 + (h() - .5)*.02; [[612, .30, 1], [1043, .34, .9], [1585, .26, .75], [2390, .20, .55], [3560, .12, .35]].forEach(([f, l, m])=>tone(t + d, l*(.7 + h()*.5), f*w, {g:g*m, a:.0015, send:.34, pan:(h() - .5)*.3})); noise(t + d, .022, 2900, {q:.9, g:g*1.5, send:.25}); d += .038 + h()*.040 + (j > 7 ? .035 : 0); } },
     /* 戸：木のきしみ → 当たる音 */

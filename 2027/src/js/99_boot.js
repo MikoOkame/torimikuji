@@ -25,7 +25,7 @@ async function boot(){
   const asa = ()=>{ if (!document.hidden && today() !== DAY && STATE === 'home'){ DAY = today(); for (const id of IDS) fuda(id, false); UI.home(true); } };   // 日付が変わったら、また引ける
   document.addEventListener('visibilitychange', asa); setInterval(asa, 15000);
   canvas.addEventListener('webglcontextlost', e=>e.preventDefault()); canvas.addEventListener('webglcontextrestored', ()=>location.reload());   // 描画が落ちたら開き直す。引いたくじは残っている
-  ieHe(); frame(0); renderer.compile(scene, camera); $('veil').classList.add('off');
+  ieHe(); frame(0); renderer.compile(scene, camera); $('veil').classList.add('off'); setTimeout(KYOKU.shitaku, 900);
   let last = performance.now(); const loop = now=>{ requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden) return; hakaru(ms); frame(Math.min(.05, ms/1000)); };
   if (!STEP) requestAnimationFrame(loop);
 }
