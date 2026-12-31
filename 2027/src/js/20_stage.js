@@ -51,7 +51,7 @@ function paper(mat, {grain = .12, mott = .22, snow = 0, patch = 0, ao = 0} = {})
           diffuseColor.rgb = mix(diffuseColor.rgb, uSnowC*(1.0 + (nF.g - .5)*.10), sn);
           diffuseColor.rgb *= mix(1.0, mix(.62, 1.0, smoothstep(-.02, .34, vWy)), uPk.w); }`);
   };
-  mat.customProgramCacheKey = ()=>'paper'; return mat;
+  mat.customProgramCacheKey = ()=>'paper'; return nuru(mat);
 }
 const lam = (color, o = {}, m = {})=>paper(new THREE.MeshLambertMaterial(Object.assign({color}, m)), o);
 
@@ -98,7 +98,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), new THREE.Shade
       float h2 = 7.0 + (n1(a*.0135, .77) - .5)*6.0 + (n1(a*.05, .21) - .5)*1.4; c = mix(c, mix(hex(206.,160.,178.), hex(122.,120.,178.), smoothstep(4.0, 9.0, e)), smoothstep(.10, -.10, e - h2));
       c = mix(c, hex(150.,146.,190.), smoothstep(3.0, -1.0, e));
       c *= .976 + .05*texture2D(uNoise, vec2(az, el)*2.2).g;   // 紙の目
-      gl_FragColor = vec4(c, 1.0); }`}));
+      /*水彩*/ gl_FragColor = vec4(c, 1.0); }`}));
 sky.frustumCulled = false; sky.renderOrder = -100; scene.add(sky);
 onTick(dt=>{ skyU.uT.value += dt; });
 

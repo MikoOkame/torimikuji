@@ -1,5 +1,5 @@
 // 通しの確かめ：node omikuji/tools/e2e.mjs（先に build.mjs。playwright が要る）
-//   実際の画面を押して、五羽を引く → 画像 → 結ぶ → もう一度見る → 開き直す → 次の日。途中で閉じた時と、出る割合も見る。時計は ?step=1 で手送りする。
+//   実際の画面を押して、五羽を引く → 画像 → 結ぶ → もう一度見る → 開き直す → 次の日。途中で閉じた時、出る割合、音と水彩の切り替えも見る。時計は ?step=1 で手送りする。
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,7 +15,7 @@ async function open(browser, size = {width:390, height:844}){
   const step = s=>page.evaluate(s=>__g.step(s), s), st = ()=>page.evaluate(()=>({s:__g.state, wait:__g.waiting, acts:!document.getElementById('acts').classList.contains('off'), say:document.getElementById('say').classList.contains('off') ? '' : document.getElementById('say').textContent, log:__g.SAVE.log.length, musubi:__g.musubi.size, tie:document.getElementById('bTie').textContent, birds:__g.birds.length}));
   // 鳥を、画面の上の場所で押す
   const tori = async id=>{ const p = await page.evaluate(id=>{ const b = __g.HOME[id], q = __g.onScreen(b.pos.clone().add(__g.v3(0, .14*b.s, 0))); return [q.x, q.y]; }, id); await page.touchscreen.tap(...p); };
-  const tap = ()=>page.touchscreen.tap(size.width/2, size.height*.62), until = async (f, max = 40, dt = 1.2, each = null)=>{ for (let i = 0; i < max; i++){ const s = await st(); if (f(s)) return s; if (each) await each(s); await step(dt); } throw new Error('進まない：' + JSON.stringify(await st())); };
+  const tap = ()=>page.touchscreen.tap(size.width/2, size.height*.62), until = async (f, max = 52, dt = 1.2, each = null)=>{ for (let i = 0; i < max; i++){ const s = await st(); if (f(s)) return s; if (each) await each(s); await step(dt); } throw new Error('進まない：' + JSON.stringify(await st())); };
   const push = id=>page.evaluate(id=>document.getElementById(id).click(), id);
   return {page, err, go, step, st, tori, tap, until, push, ctx};
 }
@@ -37,6 +37,11 @@ async function ato(browser){                               // 後の三羽（ウ
   await t.tori('mejiro'); let s = await t.until(s=>s.acts); ok('もう一度押すと、同じくじが出る', s.log === 5 && s.tie === '結びなおす', s.tie); await t.push('bTie'); s = await t.until(s=>s.s === 'home'); ok('結びなおすと、同じ所に戻る', await pos() === p0 && s.log === 5);
   await t.go('day=2027-01-01'); s = await t.st(); ok('開き直しても残る', s.log === 5 && s.musubi === 5 && s.say === '五羽とも、また明日。'); await owari(t, '後の三羽');
 }
+async function kirikae(browser){                           // 左上の「音」「水彩」：押すと変わり、開き直しても残る。水彩のまま一羽引く
+  const t = await open(browser), me = id=>t.page.evaluate(id=>{ const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width/2, r.y + r.height/2]; }, id), fumi = ()=>t.page.evaluate(()=>[document.getElementById('snd').textContent, document.getElementById('mizu').textContent, __g.SAVE.snd, __g.SAVE.mizu, +__g.SUI.uWater.value.toFixed(3)].join());
+  await t.go('reset&day=2027-01-01'); ok('はじめは 音 ON・水彩 OFF', await fumi() === '音 ON,水彩 OFF,1,0,0', await fumi()); await t.page.touchscreen.tap(...await me('mizu')); await t.step(.2); const naka = +(await fumi()).split(',')[4]; await t.step(1); ok('水彩を押すと、だんだん変わる', naka > 0 && naka < 1 && await fumi() === '音 ON,水彩 ON,1,1,1', naka + ' → ' + await fumi());
+  await t.page.touchscreen.tap(...await me('snd')); await t.go('day=2027-01-01'); ok('開き直しても残る（音と水彩）', await fumi() === '音 OFF,水彩 ON,0,1,1', await fumi()); await hiku(t, ['mejiro'], 0); await t.page.touchscreen.tap(...await me('mizu')); await t.step(1); ok('水彩を戻す', await fumi() === '音 OFF,水彩 OFF,0,0,0', await fumi()); await owari(t, '切り替え');
+}
 async function asu(browser){                               // 次の日
   const t = await open(browser); await t.go('reset&day=2027-01-01'); await t.page.evaluate(()=>localStorage.setItem('tori-mikuji-v1', JSON.stringify({log:__g.IDS.map((b, un)=>({day:'2027-01-01', b, un, tied:1})), snd:1})));
   await t.go('day=2027-01-02'); let s = await t.st(); ok('次の日は、また引ける', s.musubi === 5 && s.say === 'だれに引いてもらう？', s.say); await t.tori('yamagara'); await t.until(s=>s.wait); await t.tap(); await t.until(s=>s.wait && s.s === 'open'); await t.tap(); await t.until(s=>s.acts); await t.push('bTie'); s = await t.until(s=>s.s === 'home'); ok('次の日の分が、隣に増える', s.musubi === 6 && s.log === 6, s.musubi); await owari(t, '次の日');
@@ -50,5 +55,5 @@ async function tochu(browser){                             // 渡したあとで
   const i = await t.page.evaluate(()=>{ __g.paint(); const r = __g.renderer.info.render; return [r.calls, r.triangles]; }); console.log(`　 描く回数 ${i[0]}・三角形 ${i[1]}`); ok('誤りなし（途中）', !t.err.length, t.err.join(' / ')); await t.ctx.close();
 }
 const t0 = Date.now(), run = async f=>{ const b = await chromium.launch({args}); try { await f(b); } catch (e){ bad++; console.log('× ' + e.message); } await b.close(); };
-await Promise.all([run(mae), run(ato), run(async b=>{ await tochu(b); await asu(b); })]);         // 三つ同時に
+await Promise.all([run(mae), run(ato), run(async b=>{ await tochu(b); await asu(b); await kirikae(b); })]);         // 三つ同時に
 console.log(bad ? `だめな所 ${bad}` : '全部通った', `（${((Date.now() - t0)/1000).toFixed(0)} 秒）`); process.exit(bad ? 1 : 0);

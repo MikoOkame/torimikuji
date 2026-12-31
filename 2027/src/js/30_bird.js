@@ -8,7 +8,7 @@ async function loadBirds(){
   const [g, eye, kari, ...skins] = await Promise.all([new Promise((res, rej)=>new GLTFLoader().parse(b64buf(DATA.glb), '', res, rej)), loadImg('data:image/png;base64,' + DATA.eye), DATA.kari ? loadImg('data:image/jpeg;base64,' + DATA.kari) : null, ...IDS.map(id=>DATA.skin[id] ? loadImg('data:image/jpeg;base64,' + DATA.skin[id]) : null)]);
   GL = g; for (const c of g.animations) CLIP[c.name] = c; V2 = BirdV2(THREE, g, {clone:cloneSkinned, eye});
   const tex = im=>{ const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }, kt = kari && tex(kari);
-  IDS.forEach((id, i)=>{ SKIN[id] = new THREE.MeshLambertMaterial(skins[i] ? {map:tex(skins[i])} : {map:kt, color:BIRDS[id].kari}); });
+  IDS.forEach((id, i)=>{ SKIN[id] = nuru(new THREE.MeshLambertMaterial(skins[i] ? {map:tex(skins[i])} : {map:kt, color:BIRDS[id].kari}), true); });
 }
 // モデルの中の点（組み立てた時の姿勢での場所）を、骨にくっつける
 const BEAK = v3(0, .1912, .1109), TAILTIP = {1:v3(0, .055, -.244), 4:v3(0, .006, -.373)};
@@ -50,6 +50,7 @@ class Bird {
   // 一度だけの動き。sec を渡すと、その長さに合わせて速さを変える
   async once(name, {sec = CLIP[name].duration, fade = .10, then = 'idle', part = 1} = {}){ this.play(name, {loop:false, fade, speed:CLIP[name].duration/sec}); await wait(sec*part); if (then) this.play(then, {fade:.20}); }
   tick(dt){
+    if (this.s === this.def.s) SKIN[this.id].userData.taka = sstep(.45, .80, this.g.position.y);          // 止まり木の高さでは、光を真上寄りにする（21_suisai.js の TAKAI）
     for (const [o, f] of this.blend){ f.t += dt; const k = f.t >= f.dur ? 1 : sstep(0, 1, f.t/f.dur); o.setEffectiveWeight(f.from + (f.to - f.from)*k); if (k >= 1){ this.blend.delete(o); if (f.to === 0){ o.stop(); this.acts.delete(o); } } }
     // ミキサーは、値の変わらない骨を書き戻さない。首・尾・翼は、足す前の値に戻してから進める（でないと、足した分が毎フレーム積もる）
     for (const [o, q] of this.rest) o.quaternion.copy(q); this.mix.update(dt*this.rate); for (const [o, q] of this.rest) q.copy(o.quaternion); this.g.rotation.y = this.yaw; this.g.updateMatrixWorld(true);

@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const browser = await chromium.launch({args:['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']}), page = await browser.newPage({viewport:{width:1200, height:630}, deviceScaleFactor:1}), err = [];
 page.on('pageerror', e=>err.push(String(e))); await page.goto(pathToFileURL(path.join(root, '../prototypes/tori-mikuji.html')).href + '?step=1&dpr=2&reset&day=2027-01-01'); await page.waitForFunction(()=>window.__ready); await page.evaluate(()=>window.__ready);
-await page.addStyleTag({content:'#say,#snd,#hits{display:none!important} #title{top:44px!important;right:66px!important;font-size:104px!important}'});
+await page.addStyleTag({content:'#say,#sw,#hits{display:none!important} #title{top:44px!important;right:66px!important;font-size:104px!important}'});
 await page.evaluate(async ()=>{
   const g = window.__g, V = g.v3, A = [['suzume', -.405, 1.21, .30, 'idle', .06], ['uso', -.195, 1.13, .16, 'idle', .04], ['yamagara', .010, 1.30, .05, 'idle', 0], ['shimaenaga', .205, 1.18, -.30, 'idle', .10], ['mejiro', .375, 1.25, -.34, 'sing', 0]];
   for (const [id, x, z, yaw, clip, up] of A){ const b = g.HOME[id]; b.free = false; b.air = false; b.set(V(x, 0, z), yaw); b.play(clip, {fade:0}); b.face(up, 0, 0, 30); b.eye = 'open'; }

@@ -11,7 +11,7 @@ function moji(text, h, color, {vertical = true, weight = 800, gap = 1.04} = {}){
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = `${weight} ${S*.92}px Miku`; g.textAlign = 'center'; g.textBaseline = 'middle';
   [...text].forEach((ch, i)=>g.fillText(ch, vertical ? S/2 : S*(i + .5), vertical ? S/2 + i*S*gap : S/2));
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; const H = vertical ? h : h/n, W = vertical ? h*c.width/c.height : h;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(W, vertical ? H : h*c.height/c.width), new THREE.MeshLambertMaterial({color, alphaMap:null, map:t, alphaTest:.5})); m.castShadow = false; m.receiveShadow = true; return m;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(W, vertical ? H : h*c.height/c.width), nuru(new THREE.MeshLambertMaterial({color, alphaMap:null, map:t, alphaTest:.5}))); m.castShadow = false; m.receiveShadow = true; return m;
 }
 /* ---- 紙垂：段々に折れた白い紙 ---- */
 function shide(s = 1, dir = 1){

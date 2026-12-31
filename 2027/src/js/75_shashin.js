@@ -26,7 +26,7 @@ function shoot(c){
   paint(); return cv;
 }
 function photoText(x){
-  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#3d3148'; x.font = '800 40px Miku'; x.fillText(FUMI.title, 44, PHOTO.H - 44); const w = x.measureText(FUMI.title).width; x.font = '500 25px Miku'; x.fillText(FUMI.credit, 44 + w + 18, PHOTO.H - 45);
+  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.strokeStyle = '#fffdf8'; x.fillStyle = '#b5301f'; x.font = '800 44px Miku'; x.lineWidth = 11; const w = x.measureText(FUMI.title).width; x.strokeText(FUMI.title, 44, PHOTO.H - 44); x.fillText(FUMI.title, 44, PHOTO.H - 44); x.fillStyle = '#352a44'; x.font = '800 26px Miku'; x.lineWidth = 8; x.strokeText(FUMI.credit, 44 + w + 20, PHOTO.H - 45); x.fillText(FUMI.credit, 44 + w + 20, PHOTO.H - 45);
 }
 const kotoba = c=>{ const t = c.id !== 'uso' ? FUMI.share.text : c.naosu ? FUMI.share.uso : FUMI.share.honto; return t.replace('{bird}', BIRDS[c.id].name).replace('{rank}', UN[c.un].name); };
 function openPhoto(){
