@@ -23,7 +23,8 @@ const SND = (()=>{
   const ki = (t, g)=>{ noise(t, .070, 520*(.9 + h()*.2), {q:2.2, g:.30*g, send:.22}); tone(t, .085, 205*(.95 + h()*.1), {g:.16*g, f1:150, send:.2}); };      // 木に当たる
   const F = {
     init, get ac(){ return ac; }, get out(){ return out; }, get bus(){ return bus; },
-    step(s = 1){ if (!ok()) return; const t = ac.currentTime, u = 1/Math.sqrt(s); noise(t, .055, 3400*u*(.88 + h()*.24), {q:.7, g:.062*s, send:.08}); noise(t + .018 + h()*.008, .040, 5200*u, {q:.9, g:.030*s, send:.05}); tone(t, .045, 168*u, {g:.050*s, f1:90, send:.04}); },
+    /* 足音：小さな爪が、雪と石に触れるだけ。片足ずつ二つ、短く高く。低い音は入れない（重く聞こえる） */
+    step(s = 1, k = 1){ if (!ok()) return; const t = ac.currentTime, u = 1/Math.sqrt(s), g = .036*k; noise(t, .014, 5200*u*(.92 + h()*.16), {q:.8, g, a:.001, send:.04}); noise(t + .024 + h()*.010, .012, 6100*u, {q:.9, g:g*.55, a:.001, send:.03}); noise(t, .034, 1500*u, {q:.6, g:g*.45, a:.004, send:.06}); },
     coin(k){ if (!ok()) return; const t = ac.currentTime + .01; if (k === 0){ kin(t, .020, 1); kin(t + .16, .012, 1.02); } else kin(t, k === 2 ? .013 : .030, k === 2 ? .97 : 1.01); },
     /* 賽銭：桟に当たる（i 0 が最初）・桟の上を転がる・箱の底に落ちて、先に入っていた銭に当たる */
     kon(i = 0){ if (!ok()) return; const t = ac.currentTime, g = i ? .5 : 1; ki(t, g); kin(t, .046*g, .985 + i*.02); },

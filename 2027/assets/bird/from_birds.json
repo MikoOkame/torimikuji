@@ -1,12 +1,12 @@
 {
  "読み方": "birds リポジトリの tools/send.py が書く控え。手で直さない",
- "birds": "3b61028af4",
+ "birds": "6102ad7a08",
  "model": "v2",
  "files": {
   "assets/bird/Bird_02.glb": "0751e25af79dde2f",
   "assets/bird/tex_bird_eye_01.png": "7a299ff4bd489d5c",
   "src/js/04_bird_v2.js": "288d1830460f9c16",
-  "src/data/wears.json": "68efe1e54c8ead3d",
+  "src/data/wears.json": "69b0cc28332bf272",
   "assets/bird/kari.jpg": "b94d4422716f2045",
   "assets/bird/skin/tex_bird_omikuji_01_yamagara.jpg": "6fb4f48f89b4fff5",
   "assets/bird/skin/tex_bird_omikuji_03_uso.jpg": "b11526a6a9860eb8",

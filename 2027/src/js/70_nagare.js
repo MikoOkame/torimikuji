@@ -73,8 +73,9 @@ async function hiraku(c){
 }
 
 // 連れがいる鳥は、開く前に横へ並び直す
-const NARABI = {suzume:[0, -.218, .222], mejiro:[-.088, .088]};
-function narabu(c){ const X = NARABI[c.id]; if (X) minna(c).forEach(async (b, i)=>{ await wait(.12 + i*.09); await b.hop(v3(X[i], 0, MARK.z - (i ? .02 : 0)), {sec:.32, yaw:c.mates.length > 1 ? [0, .16, -.16][i] : 0}); b.play('idle'); }); }
+// [x, 向き, 待ち]。スズメは、くじを持ってきた二羽が左右へ開いて、後ろの一羽が真ん中へ出る（すれ違わせない）
+const NARABI = {suzume:[[-.226, .16, .12], [0, 0, .40], [.226, -.16, .20]], mejiro:[[-.092, 0, .12], [.092, 0, .21]]};
+function narabu(c){ const L = NARABI[c.id]; if (L) minna(c).forEach(async (b, i)=>{ const [x, yaw, ma] = L[i]; await wait(ma); await b.hop(v3(x, 0, MARK.z - (c.id === 'suzume' && i !== 1 ? .02 : 0)), {sec:.32, yaw}); b.play('idle'); }); }
 
 /* ---- ウソが、引いたくじを裏返す ---- */
 async function naosu(c){
@@ -83,7 +84,7 @@ async function naosu(c){
   if (side){ await b.hop(MARK, {sec:.30, yaw:1.15}); b.play('peck', {loop:false, fade:.06, speed:2.2}); b.face(.55, 0, 0, 14); await wait(.24); await kaesu(); b.eye = 'cool'; await b.hop(MARK, {sec:.30, yaw:0}); }
   else {
     await b.hop(MARK, {sec:.32, yaw:Math.PI - .55}); b.face(.55, 0, 0, 12); const y = kuji.g.localToWorld(v3(0, -PH*.47, 0)).y - .205*b.s, z0 = MARK.z; b.play('hop_big', {loop:false, fade:.05, speed:.95}); let hit = false, P = null;
-    const z1 = kuji.g.position.z + .122*b.s; await tween(.54, (_, k)=>{ b.g.position.y = Math.sin(k*Math.PI)*Math.max(.02, y - .03); b.g.position.z = lerp(z0, z1, Math.sin(k*Math.PI)); if (k > .46 && !hit){ hit = true; b.face(-.2, 0, 0, 40); P = kaesu(); } }); b.g.position.copy(MARK); b.play('idle'); SND.step(b.s); b.face(); await P; await b.hop(MARK, {sec:.32, yaw:0});
+    const z1 = kuji.g.position.z + .122*b.s; await tween(.54, (_, k)=>{ b.g.position.y = Math.sin(k*Math.PI)*Math.max(.02, y - .03); b.g.position.z = lerp(z0, z1, Math.sin(k*Math.PI)); if (k > .46 && !hit){ hit = true; b.face(-.2, 0, 0, 40); P = kaesu(); } }); b.g.position.copy(MARK); b.play('idle'); b.ashioto(); b.face(); await P; await b.hop(MARK, {sec:.32, yaw:0});
   }
   b.play('idle'); b.eye = null;
 }
@@ -116,7 +117,7 @@ async function musubiHe(){
   SND.kami(4); await tween(.46, k=>{ const a = k*TAU*1.25; g.position.set(e.x, q.p.y + Math.sin(a)*(q.r + .02), q.p.z + Math.cos(a)*(q.r + .02)); g.rotation.set(-a, 0, Math.PI/2); g.scale.multiplyScalar(.98); });
   g.visible = false; SAVE.tie(rec); musubu(rec, true); SND.kami(5); fly.burst('yuki', q.p, 12, {wide:.07}); fly.burst('ume', q.p.clone().add(v3(0, .06, .04)), 5, {wide:.12}); fuda(c.id); for (const b of minna(c)) b.ou(null, 6);
   /* 結び終わってから、鳥が枝へ帰る */
-  const home = Promise.all([(async ()=>{ await wait(.30); await c.b.fly(EDA.perch[c.id].p, {sec:1.15, yaw:EDA.perch[c.id].yaw, land:.75, arc:.12}); c.b.air = true; })(), ...c.mates.map(async (m, i)=>{ await wait(.45 + i*.2); await m.fly(v3((i%2 ? 1 : -1)*2.0, 1.5 + i*.2, 2.4), {sec:1.2, yaw:(i%2 ? 1 : -1)*1.3, arc:.1, land:.3}); m.gone(); })]);
+  const home = Promise.all([(async ()=>{ await wait(.30); await c.b.fly(EDA.perch[c.id].p, {sec:1.15, yaw:EDA.perch[c.id].yaw, land:.75, arc:c.id === 'suzume' ? .03 : .12}); c.b.air = true; })(), ...c.mates.map(async (m, i)=>{ const x = m.pos.x > .05 ? 1 : -1; await wait(x > 0 ? .45 : .90); await m.fly(v3(x*2.0, 1.5 + i*.2, 2.4), {sec:1.2, yaw:x*1.3, arc:.1, land:.3}); m.gone(); })]);      // 連れは、立っている側へ抜ける
   await wait(.55); await Promise.all([home, camGo(SHOT.home, 1.35)]); NOW = null; ieHe();
 }
 function fuda(id, kick = true){ const r = SAVE.of(id); EDA.mark(id, r ? (id === 'uso' ? DAIKICHI : r.un) : null); if (kick && r) EDA.tags[id].userData.kv = 2.2; }

@@ -90,7 +90,7 @@ async function uketoru(b, {sec = .46, up = .13, mae = .085} = {}){
 const SEN = {y:.1712 + CR, z:Z_SHA + .7995, saki:.0155}, YOKO = new QT().setFromAxisAngle(v3(0, 1, 0), Math.PI), JIKU = {x:v3(1, 0, 0), z:v3(0, 0, 1)};
 const tateru = (x, y, z, phi, tilt = 0)=>{ coin.position.set(x, y + CR*(Math.cos(tilt) - 1), z + CR*Math.sin(tilt)); coin.quaternion.setFromAxisAngle(JIKU.x, tilt).multiply(_q.setFromAxisAngle(JIKU.z, phi)).multiply(YOKO); };
 async function nageru(b, {hi = .24, sec = .74, x0 = .070, hane = [[.062, .32, -.030], [.020, .18, -.016]], x1 = -.052, koro = 1.05, mawaru = 2, mita = [b], ato = .5, tame = .38} = {}){
-  if (tame){ b.face(-.46, 0, 0, 8); await wait(tame); b.face(.44, 0, 0, 26); await wait(.10); } HOLD.coin = null; const a = coin.position.clone(), q = coin.quaternion.clone(), e = v3(x0, SEN.y, SEN.z + (hane.length || koro ? SEN.saki : 0)); SND.step(.6); for (const m of mita) m.ou(()=>coin.position, 11);
+  if (tame){ b.face(-.46, 0, 0, 8); await wait(tame); b.face(.44, 0, 0, 26); await wait(.10); } HOLD.coin = null; const a = coin.position.clone(), q = coin.quaternion.clone(), e = v3(x0, SEN.y, SEN.z + (hane.length || koro ? SEN.saki : 0)); b.ashioto(.7); for (const m of mita) m.ou(()=>coin.position, 11);
   await tween(sec, (_, k)=>{ const s = clamp((k - .10)/.90)*mawaru*TAU; tateru(lerp(a.x, e.x, k), lerp(a.y, e.y, k) + 4*hi*k*(1 - k), lerp(a.z, e.z, 1 - Math.pow(1 - k, 2.6)), 0, 0);      // 先に前へ出してから回す（すぐ上げると、顔を通る）
     coin.quaternion.premultiply(_q.setFromAxisAngle(JIKU.x, -s)); if (k < .16) coin.quaternion.slerp(q, 1 - k/.16); });
   let x = x0, phi = 0; if (hane.length || koro) SND.kon(0); for (const [h, t, dx] of hane){ const x2 = x; await tween(t, (_, k)=>{ x = x2 + dx*k; phi = -(x - x0)/CR; tateru(x, SEN.y + 4*h*k*(1 - k), e.z, phi, Math.sin(k*Math.PI)*h*3); }); SND.kon(1); }
@@ -115,25 +115,33 @@ async function narasu(b, n = 2, {chikara = 1, ma = .50} = {}){
 async function ojigi(b, {d = .54, down = .46, hold = .26, up = .50, eye = 'shut'} = {}){
   const a = b.play('peck', {loop:false, fade:.18, speed:0}), e0 = b.eye; if (eye) wait(down*.55).then(()=>{ b.eye = eye; }); await tween(down, k=>{ a.time = d*k; }); await wait(hold); if (eye) b.eye = e0; await tween(up, k=>{ a.time = d*(1 - k); }); if (b.cur === 'peck') b.play('idle', {fade:.18});
 }
-/* 拍手：翼の先を前へ回して合わせる。HIRAKU 開いた形、AWASE 合わせた形 */
-const HIRAKU = [30, 2, 4, 10], AWASE = [0, -50, 2, 8];
-const te = (b, p, sec, k = 1, ease = smooth, which = [0, 1])=>{ const f = which.map(i=>[b.te[i], b.te[i].k < .01 ? p.slice() : b.te[i].p.slice(), b.te[i].k]); return tween(sec, q=>{ for (const [t, p0, k0] of f){ t.k = lerp(k0, k, q); t.p = p0.map((v, j)=>lerp(v, p[j], q)); } }, ease); };
-const kamae = (b, sec = .36, which)=>te(b, HIRAKU, sec, 1, smooth, which);
-async function utsu(b, {open = .20, shut = .085, oto = 1, which} = {}){ await te(b, HIRAKU, open, 1, smooth, which); await te(b, AWASE, shut, 1, t=>t*t, which); if (oto) SND.hakushu(b.s*oto); }
-const orosu = (b, sec = .42, which = [0, 1])=>te(b, HIRAKU, sec, 0, smooth, which);
+/* 拍手：翼の先を前へ回して合わせる。HIRAKU 開いた形、AWASE 合わせた形。隣に鳥がいる側の翼（te.waki）は、体の脇から前へ出し、SEMAKU だけ開く */
+const HIRAKU = [30, 2, 4, 10], SEMAKU = [5, -18, 3, 10], AWASE = [0, -50, 2, 8], hira = b=>b.te.map(t=>t.waki ? SEMAKU : HIRAKU);
+const tonari = (b, l, r)=>{ b.te[0].waki = l; b.te[1].waki = r; };          // 隣に鳥がいるのは、左か、右か
+// p は両方の翼の形。[左, 右] と分けてもいい
+const te = (b, p, sec, k = 1, ease = smooth, which = [0, 1])=>{ const f = which.map(i=>{ const t = b.te[i], e = p[0].length ? p[i] : p; return [t, t.k < .01 ? e.slice() : t.p.slice(), t.k, e]; }); return tween(sec, q=>{ for (const [t, p0, k0, e] of f){ t.k = lerp(k0, k, q); t.p = p0.map((v, j)=>lerp(v, e[j], q)); } }, ease); };
+const kamae = (b, sec = .36, which)=>te(b, hira(b), sec, 1, smooth, which);
+async function utsu(b, {open = .20, shut = .085, oto = 1, which} = {}){ await te(b, hira(b), open, 1, smooth, which); await te(b, AWASE, shut, 1, t=>t*t, which); if (oto) SND.hakushu(b.s*oto); }
+const orosu = (b, sec = .42, which = [0, 1])=>te(b, hira(b), sec, 0, smooth, which);
 // 二礼二拍手一礼。一羽ずつ呼ぶ（連れの分は、少しずらして一緒に）。cut は、拍手の前に呼ぶ（カメラの切り替え）
 async function nirei(b, {rei = {}, saigo = {}, ma = .12, uchi = .30, cut = null} = {}){
   await ojigi(b, rei); await wait(ma); await ojigi(b, rei); await wait(ma + .06); if (cut) cut(); await kamae(b); await te(b, AWASE, .22); await wait(.10); await utsu(b); await wait(uchi); await utsu(b); await wait(uchi + .14); await orosu(b); await wait(.05); await ojigi(b, Object.assign({d:.58, down:.60, hold:.62, up:.62}, saigo));
 }
-// 二羽が並んで、内側の翼どうしを合わせる。i は使う翼（0 左、1 右）
-const YOKOTE = [62, 40, 14, 26], YOKOAWASE = [78, 78, 12, 30];
-async function nirehane(b, i){ const w = [i]; await te(b, YOKOTE, .34, 1, smooth, w); await te(b, YOKOAWASE, .18, 1, smooth, w); await wait(.10); for (let n = 0; n < 2; n++){ await te(b, YOKOTE, .20, 1, smooth, w); await te(b, YOKOAWASE, .085, 1, t=>t*t, w); if (!i) SND.hakushu(b.s*1.1); await wait(.32); } await wait(.12); await te(b, YOKOTE, .40, 0, smooth, w); }
+/* 二羽が並んで打つ：広げるのは外側の翼だけ。内側の翼は胸の前で待つ（内側を広げると、隣の鳥を突き抜ける。N、2026-12-31）。i は外側の翼（0 左、1 右） */
+const HIROGE = [88, 60, 45, 70];
+async function nirehane(b, i){
+  const soto = [i], ake = [0, 1].map(j=>j === i ? HIROGE : AWASE); tonari(b, i !== 0, i !== 1);
+  await te(b, ake, .42); await te(b, AWASE, .24, 1, smooth, soto); await wait(.14);
+  for (let n = 0; n < 2; n++){ await te(b, HIROGE, .24, 1, smooth, soto); await wait(.05); await te(b, AWASE, .09, 1, t=>t*t, soto); if (!i) SND.hakushu(b.s*1.1); await wait(.32); }
+  await wait(.10); await te(b, ake, .44, 0); tonari(b, false, false);
+}
 async function tobira(k = 1, sec = 1.05){ SND.to(k, sec); const a = JIN.k || 0; await tween(sec, q=>{ JIN.k = lerp(a, k, q); JIN.open(JIN.k); }); }
 // 明るさ。社の中にいる間だけ暗くし、戸が開くにつれて目が慣れる
 const HIKARI = [[hemi, hemi.intensity], [key, key.intensity], [rim, rim.intensity]], akarusa = k=>{ for (const [l, v] of HIKARI) l.intensity = v*k; };
 /* 箱ごし：戸の前から、箱の向こうの鳥を見る */
 function hakogoshi({w = .205, x = .150, y = .372, tx = .012, ty = .150, tz = 1.04, yori = .05, sec = 5, fov = 46, oy = -.10} = {}){ const to = v3(tx, ty, Z_SHA + tz), p = v3(x, y, Z_SHA + .245); camCut({p, to, w, fov, oy}, {p:p.clone().lerp(to, yori), to, w, fov, oy}, sec); }
 /* 鈴緒を引く所：手すりと柱の間から、横顔を撮る。引かれた縄・揺れる鈴・灯籠が一枚に入る */
+// x を負にすると、反対側（向かって左）から撮る
 function yokokara({x = .44, y = .34, z = .47, ty = .44, tz = .72, w = .16, sec = 5, yori = .05, fov = 63} = {}){ const to = v3(0, ty, Z_SHA + tz), p = v3(x, y, Z_SHA + z); camCut({p, to, w, fov}, {p:p.clone().lerp(to, yori), to, w, fov}, sec); }
 /* 社の中から：戸が開くと、外に鳥がいる。三方の上を越えて、戸の外まで寄る */
 async function uchikara({w = .225, x = .122, y = .400, ty = .165, tz = 1.14, z = .300, fov = 50, sec = 3.0, oy = -.135} = {}){
@@ -169,14 +177,14 @@ async function oriru(b, sec = .42, x = .10, simeru = true){ await b.hop(POS.yoko
 async function unazuku(b, n = 1, sec = .17){ for (let i = 0; i < n; i++){ b.face(-.42, b.look.ty, 0, 15); await wait(sec); b.face(.10, b.look.ty, 0, 12); await wait(sec); } b.face(0, 0, 0); }
 const minna = c=>[c.b, ...c.mates];
 // その場で高く跳ぶ
-async function haneru(b, h = .10, sec = .46){ const y = b.pos.y; b.play('hop_big', {loop:false, fade:.04, speed:CLIP.hop_big.duration/sec}); await tween(sec, (_, k)=>{ b.g.position.y = y + Math.sin(k*Math.PI)*h; }); b.g.position.y = y; SND.step(b.s); }
+async function haneru(b, h = .10, sec = .46){ const y = b.pos.y; b.play('hop_big', {loop:false, fade:.04, speed:CLIP.hop_big.duration/sec}); await tween(sec, (_, k)=>{ b.g.position.y = y + Math.sin(k*Math.PI)*h; }); b.g.position.y = y; b.ashioto(); }
 // 体を傾ける（p 前へ＋、r 横）。鳥の足もとが軸
 const katamuku = (b, p, r = 0, sec = .2, ease = smooth)=>{ const m = b.m.rotation, p0 = m.x, r0 = m.z; return tween(sec, k=>{ m.x = lerp(p0, p, k); m.z = lerp(r0, r, k); }, ease); };
 /* 鈴緒に飛びついて、ぶら下がる。鳥の場所は、縄が決める */
 async function burasagaru(b, {s = .300, sec = 1.9, furi = 1.15} = {}){
   const p = b.pos.clone(); b.play('hop_big', {loop:false, fade:.04, speed:1.2}); b.face(.45, 0, 0, 14); const y1 = HIMO.TOP.y - s - .1888*b.s; await tween(.24, (_, k)=>{ b.g.position.y = lerp(p.y, y1, 1 - (1 - k)*(1 - k)); });
   HIMO.tsuru(b, s); b.play('flying', {fade:.12, speed:1.5}); katamuku(b, -.42, 0, .25); HIMO.push(.25, -furi); SND.suzu(0); yukiOchi(6); await wait(sec*.34); SND.suzu(1); yukiOchi(3); b.eye = 'shut'; HIMO.push(-.3, -furi*.4); await wait(sec*.38); SND.suzu(2); await wait(sec*.28 - .12); b.play('idle', {fade:.12}); await wait(.12);
-  HIMO.tsuru(null); const a = b.pos.clone(); b.eye = null; katamuku(b, 0, 0, .3); b.play('hop', {loop:false, fade:.06, speed:1.2}); await tween(.30, (_, k)=>b.g.position.set(lerp(a.x, p.x, k), lerp(a.y, p.y, k*k), lerp(a.z, p.z, k))); SND.step(b.s*1.3); b.face(0, 0, 0, 9); b.play('sit', {fade:.10});
+  HIMO.tsuru(null); const a = b.pos.clone(); b.eye = null; katamuku(b, 0, 0, .3); b.play('hop', {loop:false, fade:.06, speed:1.2}); await tween(.30, (_, k)=>b.g.position.set(lerp(a.x, p.x, k), lerp(a.y, p.y, k*k), lerp(a.z, p.z, k))); b.ashioto(1.4); b.face(0, 0, 0, 9); b.play('sit', {fade:.10});
 }
 /* 引きずってきた紙を放す。前の端が、床へ倒れる */
 function oku(sec = .22){ hanasu(); SND.kami(1); const g = kuji.g, p = g.position.clone(), q = g.quaternion.clone(), y = v3(0, 1, 0).applyQuaternion(q); y.y = 0; y.normalize(); const x = v3(1, 0, 0).applyQuaternion(q); x.y = 0; x.normalize(); const e = new QT().setFromRotationMatrix(new M4().makeBasis(x, y, v3().crossVectors(x, y))), h = .030; return tween(sec, (_, k)=>{ const m = k*k*.055; g.position.set(p.x - y.x*m, lerp(p.y, h, k*k), p.z - y.z*m); g.quaternion.slerpQuaternions(q, e, k*k); }); }

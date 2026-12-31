@@ -67,11 +67,16 @@ class Bird {
   }
   twist(bone, dq){ const pq = bone.parent.getWorldQuaternion(new QT()); bone.quaternion.premultiply(pq.clone().invert().multiply(dq).multiply(pq)); bone.updateMatrixWorld(true); }
   bend(a){ this.twist(this.tail, _q.setFromAxisAngle(_r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), a)); }
-  /* 翼を前へ回す（拍手など）。i 0 が左、1 が右。te.k は混ぜ具合、te.p は [前腕の向き, 手の向き, 前腕の上げ, 手の上げ]（度。0 が前、＋が外、180 が後ろ）。いつも外側を通って回る */
+  /* 翼を前へ回す（拍手など）。i 0 が左、1 が右。te.k は混ぜ具合、te.p は [前腕の向き, 手の向き, 前腕の上げ, 手の上げ]（度。0 が前、＋が外、180 が後ろ）。
+     ふだんは外側を通って回る。te.waki を立てると、体の脇を下から前へ回す：隣に鳥がいる時に使う（外を回すと、隣の体を突き抜ける）。行き着く形はどちらも同じ */
   tsubasa(i){
-    const {k, p} = this.te[i], s = i ? -1 : 1, [f, h, e] = this.hane[i], A = v3(), B = v3();
-    const aim = (bone, to, head, up)=>{ const dir = ()=>to.getWorldPosition(B).sub(bone.getWorldPosition(A)).normalize(); let d = dir(); const now = ((s*(Math.atan2(d.x, d.z) - this.yaw))%TAU + TAU)%TAU, a = lerp(now, head*DEG, k); this.twist(bone, _q2.setFromAxisAngle(_r.set(0, 1, 0), s*(a - now))); d = dir(); const w = this.yaw + s*a, u0 = Math.asin(clamp(d.y, -1, 1)), u = lerp(u0, up*DEG, k); this.twist(bone, _q2.setFromAxisAngle(_r.set(Math.cos(w), 0, -Math.sin(w)), u0 - u)); };
-    aim(f, h, p[0], p[2]); aim(h, e, p[1], p[3]);
+    const {k, p, waki} = this.te[i], s = i ? -1 : 1, [f, h, e] = this.hane[i], A = v3(), B = v3(), dir = (bone, to)=>to.getWorldPosition(B).sub(bone.getWorldPosition(A)).normalize().clone();
+    const aim = (bone, to, head, up, k)=>{ let d = dir(bone, to); const now = ((s*(Math.atan2(d.x, d.z) - this.yaw))%TAU + TAU)%TAU, a = lerp(now, head*DEG, k); this.twist(bone, _q2.setFromAxisAngle(_r.set(0, 1, 0), s*(a - now))); d = dir(bone, to); const w = this.yaw + s*a, u0 = Math.asin(clamp(d.y, -1, 1)), u = lerp(u0, up*DEG, k); this.twist(bone, _q2.setFromAxisAngle(_r.set(Math.cos(w), 0, -Math.sin(w)), u0 - u)); };
+    if (!waki || k >= .999){ aim(f, h, p[0], p[2], k); aim(h, e, p[1], p[3], k); return; }
+    const B2 = [f, h], S = B2.map(b=>b.getWorldQuaternion(new QT())), L = [dir(f, h), dir(h, e)]; aim(f, h, p[0], p[2], 1); aim(h, e, p[1], p[3], 1); const T = B2.map(b=>b.getWorldQuaternion(new QT()));
+    const X = v3(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), Z = v3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), mawasu = (S, L, a, r)=>new QT().setFromAxisAngle(X, -a).multiply(new QT().setFromAxisAngle(L, r)).multiply(S), soto = new QT().setFromAxisAngle(Z, s*Math.sin(k*Math.PI)*8*DEG);
+    const R = B2.map((_, j)=>{ const q = j ? sstep(0, .74, k) : sstep(.26, 1, k); return soto.clone().multiply(new QT().slerp(T[j].clone().multiply(mawasu(S[j], L[j], Math.PI, Math.PI*s).invert()), q)).multiply(mawasu(S[j], L[j], Math.PI*q, Math.PI*sstep(.45, 1, q)*s)); });      // 手首を先に折って、短くして通す（伸ばしたまま回すと、先が地面に潜る）
+    f.quaternion.copy(f.parent.getWorldQuaternion(new QT()).invert().multiply(R[0])); f.updateMatrixWorld(true); h.quaternion.copy(R[0].clone().invert().multiply(R[1])); h.updateMatrixWorld(true);
   }
   face(p = 0, y = 0, r = 0, k = 7){ Object.assign(this.look, {tp:p, ty:y, tr:r, k}); }
   // 世界の一点を見る（首は 60° まで）
@@ -80,18 +85,20 @@ class Bird {
   ou(f, k = 7){ this.mite = f; this.look.k = k; if (!f) this.face(0, 0, 0, k); }
   set(p, yaw = this.yaw){ this.g.position.copy(p); this.yaw = yaw; this.floor = p.y; }
   get pos(){ return this.g.position; }
+  // 足音。何羽かで来る鳥は、重なって大きくならないように、一羽ずつを小さくする
+  ashioto(k = 1){ if (!MUON.has(this.id)) SND.step(this.s, k/Math.sqrt(this.def.koe)); }
   yawTo(p){ return Math.atan2(p.x - this.pos.x, p.z - this.pos.z); }
   turned(yaw){ const d = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)); return this.yaw + d; }
-  /* ぴょんと跳ぶ。向きも一緒に変える */
-  async hop(to, {sec = .34, yaw = null, big = false, sound = true} = {}){
-    const a = this.pos.clone(), y0 = this.yaw, y1 = yaw === null ? y0 : this.turned(yaw), dy = to.y - a.y; this.floor = Math.min(a.y, to.y); this.play(big ? 'hop_big' : 'hop', {loop:false, fade:.05, speed:CLIP[big ? 'hop_big' : 'hop'].duration/sec});
+  /* ぴょんと跳ぶ。向きも一緒に変える。mawari は回る向き（1 は左回り、-1 は右回り、0 は近い方）：並んだ鳥は、尾が隣と反対の側を通るように回る */
+  async hop(to, {sec = .34, yaw = null, big = false, sound = true, mawari = 0} = {}){
+    const a = this.pos.clone(), y0 = this.yaw, y1 = yaw === null ? y0 : mawari ? y0 + mawari*(((mawari*(yaw - y0))%TAU + TAU)%TAU) : this.turned(yaw), dy = to.y - a.y; this.floor = Math.min(a.y, to.y); this.play(big ? 'hop_big' : 'hop', {loop:false, fade:.05, speed:CLIP[big ? 'hop_big' : 'hop'].duration/sec});
     await tween(sec, (_, k)=>{ const m = sstep(.10, .74, k); this.g.position.set(lerp(a.x, to.x, m), lerp(a.y, to.y, dy > 0 ? sstep(.08, .50, k) : sstep(.34, .78, k)) + Math.sin(clamp((k - .08)/.68)*Math.PI)*Math.abs(dy)*.42, lerp(a.z, to.z, m)); this.yaw = lerp(y0, y1, m); });
-    this.floor = to.y; if (sound) SND.step(this.s);
+    this.floor = to.y; if (sound) this.ashioto();
   }
   /* 何歩かで行く。歩幅は大きさに合わせ、小さい鳥ほど足を速くする */
-  async go(to, {stride = .235, pace = 1, yaw = null, watch = null} = {}){
+  async go(to, {stride = .235, pace = 1, yaw = null, watch = null, mawari = 0} = {}){
     const d = v3().subVectors(to, this.pos), L = Math.hypot(d.x, d.z), n = Math.max(1, Math.round(L/(stride*this.s))), sec = .315*Math.sqrt(this.s)/pace, a = this.pos.clone(), dir = Math.atan2(d.x, d.z);
-    for (let i = 1; i <= n; i++) await this.hop(a.clone().lerp(to, i/n), {sec, yaw:i === n && yaw !== null ? yaw : dir, big:i%3 === 2});
+    for (let i = 1; i <= n; i++) await this.hop(a.clone().lerp(to, i/n), {sec, yaw:i === n && yaw !== null ? yaw : dir, big:i%3 === 2, mawari:i === 1 ? mawari : 0});
     this.play('idle');
   }
   async turn(yaw, sec = .26){ await this.hop(this.pos.clone(), {sec:sec*Math.sqrt(this.s), yaw}); this.play('idle'); }
@@ -102,7 +109,7 @@ class Bird {
     await tween(sec, (k, t)=>{ const u = 1 - k; this.g.position.set(u*u*a.x + 2*u*k*b.x + k*k*to.x, u*u*a.y + 2*u*k*b.y + k*k*to.y - (st ? 0 : 0), u*u*a.z + 2*u*k*b.z + k*k*to.z);
       if (st < 1 && t > .12){ st = 1; this.play('flying', {fade:.14, speed:2.1}); } if (st < 2 && t > .60){ st = 2; this.play('landing', {loop:false, fade:.16, speed:CLIP.landing.duration/land}); }
       this.yaw = t < .55 ? lerp(y0, yd, sstep(0, .3, t)) : lerp(yd, yd + Math.atan2(Math.sin(y1 - yd), Math.cos(y1 - yd)), sstep(.55, 1, t)); });
-    this.floor = to.y; await wait(Math.max(0, land - sec*.40)); this.air = false; this.yaw = y1; this.play('idle', {fade:.25}); SND.step(this.s);
+    this.floor = to.y; await wait(Math.max(0, land - sec*.40)); this.air = false; this.yaw = y1; this.play('idle', {fade:.25}); this.ashioto();
   }
   /* 枝の上でのひとり遊び */
   wander(dt){

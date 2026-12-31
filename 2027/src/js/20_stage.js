@@ -73,14 +73,16 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), new THREE.Shade
   vertexShader:'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position, 1.0); }',
   fragmentShader:`precision highp float; varying vec3 vD; uniform sampler2D uNoise; uniform float uT; uniform vec2 uSun;
     vec3 hex(float r, float g, float b){ return vec3(r, g, b)/255.0; }
-    float n1(float x, float k){ return texture2D(uNoise, vec2(x, k)).r; }
+    // 真後ろで、角度は ±180° に跳ぶ。むらの絵は一周でちょうど整数回くり返す倍率にして、つなぐ。縮小の段も使わない（跳ぶ所だけぼけた段を引いて、縦線になる）
+    vec4 mura(vec2 p){ return ${renderer.capabilities.isWebGL2 ? 'textureLod(uNoise, p, 0.0)' : 'texture2D(uNoise, p)'}; }
+    float n1(float x, float k){ return mura(vec2(x, k)).r; }
     void main(){
       vec3 d = normalize(vD); float el = asin(clamp(d.y, -1.0, 1.0)), az = atan(d.x, -d.z), e = el*57.2958, a = az*57.2958;
       vec3 c = mix(hex(240.,196.,170.), hex(251.,199.,150.), smoothstep(2.0, 7.0, e));
       c = mix(c, hex(232.,163.,160.), smoothstep(8.0, 11.5, e)); c = mix(c, hex(160.,134.,184.), smoothstep(10.5, 14.5, e));
       c = mix(c, hex(98.,112.,178.), smoothstep(13.0, 18.5, e)); c = mix(c, hex(62.,80.,148.), smoothstep(17.0, 34.0, e)); c = mix(c, hex(46.,58.,118.), smoothstep(34.0, 80.0, e));
       // 横に長い雲
-      float w = texture2D(uNoise, vec2(az*.62 + uT*.0011, el*4.2)).r*.62 + texture2D(uNoise, vec2(az*1.7 - uT*.0016, el*9.5 + .3)).b*.38;
+      float w = mura(vec2(az*.63662 + uT*.0011, el*4.2)).r*.62 + mura(vec2(az*1.75070 - uT*.0016, el*9.5 + .3)).b*.38;
       float cl = smoothstep(.50, .68, w)*smoothstep(8.0, 11.0, e)*smoothstep(34.0, 16.0, e);
       c = mix(c, mix(hex(255.,206.,180.), hex(168.,156.,206.), smoothstep(11.0, 20.0, e)), cl*.66);
       // 朝日：富士の頂にかかる
@@ -95,9 +97,9 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), new THREE.Shade
       fc = mix(fc, mix(hex(196.,196.,232.), hex(250.,220.,216.), side), smoothstep(-.22, .22, e - 10.1 - jag));
       fc += hex(255.,170.,100.)*.34*exp(-r*r*.55); fc = mix(hex(232.,176.,170.), fc, smoothstep(3.5, 9.5, e)); c = mix(c, fc, fuji);
       // 遠い山なみ
-      float h2 = 7.0 + (n1(a*.0135, .77) - .5)*6.0 + (n1(a*.05, .21) - .5)*1.4; c = mix(c, mix(hex(206.,160.,178.), hex(122.,120.,178.), smoothstep(4.0, 9.0, e)), smoothstep(.10, -.10, e - h2));
+      float h2 = 7.0 + (n1(a*.0138889, .77) - .5)*6.0 + (n1(a*.05, .21) - .5)*1.4; c = mix(c, mix(hex(206.,160.,178.), hex(122.,120.,178.), smoothstep(4.0, 9.0, e)), smoothstep(.10, -.10, e - h2));
       c = mix(c, hex(150.,146.,190.), smoothstep(3.0, -1.0, e));
-      c *= .976 + .05*texture2D(uNoise, vec2(az, el)*2.2).g;   // 紙の目
+      c *= .976 + .05*mura(vec2(az, el)*2.22817).g;   // 紙の目
       /*水彩*/ gl_FragColor = vec4(c, 1.0); }`}));
 sky.frustumCulled = false; sky.renderOrder = -100; scene.add(sky);
 onTick(dt=>{ skyU.uT.value += dt; });

@@ -13,6 +13,7 @@ const BIRDS = {
   mejiro:     {kari:0xc2cd84},
 };
 const IDS = Object.keys(BIRDS);
+const MUON = new Set(['shimaenaga', 'mejiro']);              // 足音を鳴らさない鳥（N、2026-12-31）
 IDS.forEach((id, i)=>{ const {name, scale = 1, ...wears} = DATA.wears[id]; Object.assign(BIRDS[id], {id, i, name, s:scale, wears, koe:{suzume:3, mejiro:2}[id] || 1, line:FUMI.hitokoto[id]}); });
 
 // 運勢。p は百回あたりの回数（N と決めた、2026-12-30）
