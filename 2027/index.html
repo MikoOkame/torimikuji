@@ -2109,10 +2109,10 @@ function photoShot(c){
 }
 function shoot(c){
   const un = c.id === 'uso' ? DAIKICHI : c.un, name = UN[un].name, keep = {ga:Object.assign({}, GA), cam:Object.assign({}, CAM, {at:CAM.at.clone()})}, all = minna(c), n = all.length;
-  const pose = all.map(b=>({b, p:b.pos.clone(), yaw:b.yaw, look:Object.assign({}, b.look)}));
+  const pose = all.map(b=>({b, p:b.pos.clone(), yaw:b.yaw, look:Object.assign({}, b.look), tj:b.tj.map(t=>t.k)}));
   /* 並べて、決めた姿にする */
-  const ena = c.id === 'shimaenaga', X = n === 3 ? [.004, -.122, .128] : n === 2 ? [-.088, .088] : [ena ? .045 : 0], Yf = n === 3 ? [.150, 0, 0] : [0, 0], Zf = n === 3 ? [-.09, .03, .02] : [0, 0];   // 三羽は、真ん中が後ろで跳んでいる
-  all.forEach((b, i)=>{ b.mix.stopAllAction(); b.acts.clear(); b.blend.clear(); const [clip, t] = n === 3 && !i ? ['hop_big', .20] : POSE[name], a = b.mix.clipAction(CLIP[clip]); a.reset(); a.setEffectiveWeight(1); a.timeScale = 1; a.play(); b.mix.setTime(t + i*.09); b.yomu(); const y = YOSU[name], f = y.f || [0, 0, 0]; b.set(v3(X[i], Yf[i] || 0, MARK.z + (Zf[i] || 0)), n === 1 ? (ena ? .80 : .24) : n === 2 ? [.16, .02][i] : [.05, .26, -.12][i]); Object.assign(b.look, {p:f[0], y:n === 1 ? (ena ? -.55 : -.10) : 0, r:f[2]*(i%2 ? -1 : 1), tp:f[0], ty:0, tr:0}); const eye = b.eye; b.eye = c.id === 'uso' ? 'cool' : (y.eye || 'open'); b.tick(0); b.eye = eye; });
+  const ena = c.id === 'shimaenaga', X = n === 3 ? [.004, -.122, .128] : n === 2 ? [-.088, .088] : [ena ? .045 : 0], Yf = n === 3 ? [.150, 0, 0] : [0, 0], Zf = n === 3 ? [-.09, .03, .02] : [0, 0];   // 三羽は、真ん中が後ろで跳んでいる。前の二羽は、向かい合う側の翼をたたむ
+  all.forEach((b, i)=>{ b.mix.stopAllAction(); b.acts.clear(); b.blend.clear(); const [clip, t] = n === 3 && !i ? ['hop_big', .20] : POSE[name], a = b.mix.clipAction(CLIP[clip]); a.reset(); a.setEffectiveWeight(1); a.timeScale = 1; a.play(); b.mix.setTime(t + i*.09); b.yomu(); const y = YOSU[name], f = y.f || [0, 0, 0]; b.set(v3(X[i], Yf[i] || 0, MARK.z + (Zf[i] || 0)), n === 1 ? (ena ? .80 : .24) : n === 2 ? [.16, .02][i] : [.05, .26, -.12][i]); Object.assign(b.look, {p:f[0], y:n === 1 ? (ena ? -.55 : -.10) : 0, r:f[2]*(i%2 ? -1 : 1), tp:f[0], ty:0, tr:0}); b.tj.forEach((t, j)=>{ t.k = n > 1 && (j ? X[i] > .05 : X[i] < -.05) ? 1 : 0; }); const eye = b.eye; b.eye = c.id === 'uso' ? 'cool' : (y.eye || 'open'); b.tick(0); b.eye = eye; });
   const yose = [...IDS.filter(id=>HOME[id] !== c.b).map(id=>HOME[id].g), ...IDS.map(id=>EDA.tags[id])]; for (const o of yose) o.visible = false;      // 上に切れて写るので、ほかの鳥と名札は隠す
   const {cam, ga} = photoShot(c); camSet(cam); CAM.sway = 0; Object.assign(GA, ga, {sway:0, k:1, on:true});
   renderer.setPixelRatio(1); renderer.setSize(PHOTO.W, PHOTO.H, false); camApply(PHOTO.W/PHOTO.H);
@@ -2121,7 +2121,7 @@ function shoot(c){
   const cv = document.createElement('canvas'); cv.width = PHOTO.W; cv.height = PHOTO.H; const x = cv.getContext('2d'); x.drawImage(canvas, 0, 0); photoText(x);
   /* 元に戻す */
   for (const o of yose) o.visible = true;
-  renderer.setPixelRatio(dpr); fit(); Object.assign(GA, keep.ga); const {at, ...rest} = keep.cam; CAM.at.copy(at); Object.assign(CAM, rest); for (const {b, p, yaw, look} of pose){ b.set(p, yaw); Object.assign(b.look, look); b.mix.stopAllAction(); b.yomu(); b.acts.clear(); b.blend.clear(); const y = YOSU[name]; b.play(y.clip, {fade:0}); }
+  renderer.setPixelRatio(dpr); fit(); Object.assign(GA, keep.ga); const {at, ...rest} = keep.cam; CAM.at.copy(at); Object.assign(CAM, rest); for (const {b, p, yaw, look, tj} of pose){ b.set(p, yaw); Object.assign(b.look, look); b.tj.forEach((t, j)=>{ t.k = tj[j]; }); b.mix.stopAllAction(); b.yomu(); b.acts.clear(); b.blend.clear(); const y = YOSU[name]; b.play(y.clip, {fade:0}); }
   paint(); return cv;
 }
 function photoText(x){
