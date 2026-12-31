@@ -107,7 +107,7 @@ function buildJinja(){
     L(.07, .135, .155, .035, C.ishiD); L(.05, .10, .13, .095, C.ishi); L(.30, .050, .058, .27, C.ishi); L(.05, .125, .075, .445, C.ishi); L(.03, .125, .125, .485, C.ishiD); L(.125, .078, .085, .562, C.ishiD); L(.040, .185, .165, .645, C.ishi); L(.075, .060, .180, .702, C.ishi); L(.04, .030, .050, .760, C.ishiD); lan.add(lump(.036, 3, .05, 1), C.ishi, at(x, .80, zz));
     for (let i = 0; i < 6; i++){ const a = i*TAU/6 + Math.PI/6 + Math.PI/6; glow.box(.050, .072, .004, 0xffd08a, at(x + Math.sin(a)*.0745, .562, zz + Math.cos(a)*.0745, 0, a, 0), .001, 0); } }
   lan.mesh({snow:1, ao:.5, mott:.3}, g); const gl = new THREE.Mesh(glow.geo(), new THREE.MeshBasicMaterial({color:0xffc27a})); g.add(gl);
-  for (const s of [-1, 1]){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:0xffa552, opacity:.34, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending})); sp.position.set(s*.74, .562, Z_SHA + 1.08); sp.scale.setScalar(.62); g.add(sp); }
+  JIN.hi = []; for (const s of [-1, 1]){ const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:0xffa552, opacity:.34, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending})); sp.position.set(s*.74, .562, Z_SHA + 1.08); sp.scale.setScalar(.62); g.add(sp); JIN.hi.push(sp.material); }
 
   /* 門松 */
   for (const s of [-1, 1]){ const m = new Kit(), O = (x, yy, zz)=>at(x, yy, zz);

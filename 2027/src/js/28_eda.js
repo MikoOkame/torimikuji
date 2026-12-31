@@ -29,6 +29,7 @@ function buildEda(){
   far.forEach((c, i)=>{ for (let j = 0; j < 8; j++){ const p = c.getPointAt(.42 + j*.082); if (hash(i*11 + j) > .25) put(p.add(v3((hash(j + i) - .5)*.03, (hash(j + 1 + i) - .5)*.03, .012)), v3(hash(j + 3 + i) - .5, hash(j + 4 + i) - .5, .8), 500 + i*20 + j); } });
   const fl = new THREE.InstancedMesh(fk.geo(), nuru(new THREE.MeshLambertMaterial({color:0xffffff, vertexColors:true, side:THREE.DoubleSide, emissive:0x3a1c28})), spots.length), bk = new THREE.IcosahedronGeometry(.0085, 1), bu = new THREE.InstancedMesh(bk, nuru(new THREE.MeshLambertMaterial({color:0xc6425c})), spots.length*2), col = new THREE.Color(), Zp = v3(0, 0, 1); let nf = 0, nb = 0;
   spots.forEach(([p, d, s], i)=>{ const q = new QT().setFromUnitVectors(Zp, d.normalize()).multiply(new QT().setFromAxisAngle(Zp, hash(s)*6)), sz = .92 + hash(s + 1)*.42; if (hash(s + 2) > .22){ fl.setMatrixAt(nf, new M4().compose(p.clone().addScaledVector(d, .012), q, v3(sz, sz, sz))); fl.setColorAt(nf++, col.set([0xf3a3b4, 0xe97f98, 0xf8c4cd, 0xdd6482][Math.floor(hash(s + 4)*4)])); } for (let j = 0; j < 2; j++) if (hash(s + 6 + j) > .45) bu.setMatrixAt(nb++, at(p.x + (hash(s + j) - .5)*.05, p.y + (hash(s + 11 + j) - .5)*.045, p.z + .010, 0, 0, 0, .8 + hash(s + 13 + j)*.6)); });
+  EDA.hana = {geo:fl.geometry, mat:fl.material, ga:bu.material, all, tips, far, busy};                      // 満開（72_iwai.js）で使う
   fl.count = nf; bu.count = nb; for (const m of [fl, bu]){ m.castShadow = true; m.frustumCulled = false; g.add(m); }
 
   /* 止まる所。大きい三羽が下、小さい二羽が上 */

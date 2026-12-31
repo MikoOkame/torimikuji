@@ -21,16 +21,16 @@ async function boot(){
   await Promise.all(['500 40px Miku', '800 40px Miku'].map(f=>document.fonts.load(f, '鳥')));
   await loadBirds(); buildJinja(); buildMori(); buildEda(); fit(); UI.init();
   for (const id of IDS){ const b = HOME[id] = hatch(id), P = EDA.perch[id]; b.air = true; b.set(P.p, P.yaw); }
-  const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); for (const id of IDS) fuda(id, false);
-  const asa = ()=>{ if (!document.hidden && today() !== DAY && STATE === 'home'){ DAY = today(); for (const id of IDS) fuda(id, false); UI.home(true); } };   // 日付が変わったら、また引ける
+  const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); for (const id of IDS) fuda(id, false); const saita = ()=>IWAI.mankai.saki(SAVE.sorotta && !!SAVE.iwai.mi && SAVE.iwai.k === 'mankai'); saita();       // 満開を見た日は、開き直しても咲いている
+  const asa = ()=>{ if (!document.hidden && today() !== DAY && STATE === 'home'){ DAY = today(); for (const id of IDS) fuda(id, false); saita(); UI.home(true); } };   // 日付が変わったら、また引ける
   document.addEventListener('visibilitychange', asa); setInterval(asa, 15000);
   canvas.addEventListener('webglcontextlost', e=>e.preventDefault()); canvas.addEventListener('webglcontextrestored', ()=>location.reload());   // 描画が落ちたら開き直す。引いたくじは残っている
   ieHe(); frame(0); renderer.compile(scene, camera); $('veil').classList.add('off'); setTimeout(KYOKU.shitaku, 900);
   let last = performance.now(); const loop = now=>{ requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden) return; hakaru(ms); frame(Math.min(.05, ms/1000)); };
   if (!STEP) requestAnimationFrame(loop);
 }
-window.__g = {SND, KYOKU, SUI, HIMO, UI, draw, drawKuji, drawUra, Kuji, kuji, coin, makeKnot, fly, UN, IDS, BIRDS, fit, today, Bird, hatch, tween, wait, scene, camera, renderer, CAM, GA, SHOT, CLK, birds, HOME, EDA, JIN, SAVE, SCRIPT, THREE, HOLD, POS, MARK, camSet, camGo, frame, paint, key, hemi, rim, v3, fromScreen, onScreen, erabu, touched, musubiHe, openPhoto, closePhoto, shoot, musubu, musubi, fuda, photoShot, kekkaShot, kuwae, camApply, hakaru,
-  get state(){ return STATE; }, get now(){ return NOW; }, get waiting(){ return !!TAP; },
+window.__g = {SND, KYOKU, SUI, HIMO, UI, draw, drawKuji, drawUra, Kuji, kuji, coin, makeKnot, fly, UN, IDS, BIRDS, fit, today, Bird, hatch, tween, wait, scene, camera, renderer, CAM, GA, SHOT, CLK, birds, HOME, EDA, JIN, SAVE, SCRIPT, THREE, HOLD, POS, MARK, camSet, camGo, frame, paint, key, hemi, rim, v3, fromScreen, onScreen, erabu, touched, musubiHe, openPhoto, closePhoto, shoot, shootIwai, iwau, iwaiOwari, IWAI, erabuEnmoku, sugata, goon, yamaon, skyU, musubu, musubi, fuda, photoShot, kekkaShot, kuwae, camApply, hakaru,
+  get state(){ return STATE; }, get mai(){ return MAI; }, get now(){ return NOW; }, get waiting(){ return !!TAP; },
   // 時計だけ進めて、最後の一枚だけ描く
   async step(sec, dt = 1/30){ const n = Math.max(1, Math.round(sec/dt)); for (let i = 1; i <= n; i++){ frame(dt, i === n); await new Promise(r=>{ const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } }};
 window.__ready = boot().then(()=>true, e=>{ console.error(e); $('veil').textContent = FUMI.error; throw e; });

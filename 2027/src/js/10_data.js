@@ -23,6 +23,9 @@ function draw(){
   const f = UN.findIndex(u=>u.name === Q.get('un')); if (f >= 0) return f;
   let r = Math.random()*100; for (const u of UN){ r -= u.p; if (r < 0) return u.i; } return DAIKICHI;
 }
+// 五羽そろった日のお祝い（72_iwai.js）。mita は見た演目。まだ見ていない中から、同じ確からしさで選ぶ
+const ENMOKU = ['kagami', 'mankai', 'hinode', 'omairi'], KIME = ENMOKU.includes(Q.get('iwai')) ? Q.get('iwai') : null;
+const erabuEnmoku = mita=>{ const L = ENMOKU.filter(k=>!mita.includes(k)); return KIME || L[Math.floor(Math.random()*L.length)]; };
 const banme = (id, un)=>BIRDS[id].i*UN.length + un + 1;    // 第〇番（鳥と運勢の組で決まる。三十まで）
 
 /* ---- 数と日付を漢字にする ---- */

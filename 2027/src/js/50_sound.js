@@ -35,6 +35,12 @@ const SND = (()=>{
     /* 返事：澄んだ鈴が一つ。長く残る */
     rin(){ if (!ok()) return; const t = ac.currentTime + .02; [[1174.7, 2.8, 1], [1760, 2.3, .55], [2349.3, 1.9, .42], [3520, 1.2, .22], [4698.6, .8, .12]].forEach(([f, d, m], i)=>{ tone(t, d, f, {g:.050*m, a:.004, send:.55, pan:-.12}); tone(t, d*.9, f*1.0025, {g:.034*m, a:.004, send:.55, pan:.12}); }); for (let i = 0; i < 9; i++) tone(t + .10 + i*.085, .34, 3520*[1, 1.122, 1.335, 1.498][i*3%4], {g:.0075*(1 - i/11), a:.002, send:.6, pan:(i%3 - 1)*.4}); },
     toku(on){ KYOKU.toku(on); },
+    /* お祝いの音。fusa：ふくらんだ体が、下の頭に乗る　pop：つぼみが開く　kaze：花を運ぶ風　kasha：写真機　kiri：日の出の光 */
+    fusa(s = 1, k = 1){ if (!ok()) return; const t = ac.currentTime, u = 1/Math.sqrt(s); noise(t, .10, 520*u, {type:'lowpass', q:.5, g:.26*k, a:.006, send:.12}); tone(t, .12, 190*u, {g:.085*k, f1:112*u, a:.004, send:.10}); noise(t + .01, .05, 2400*u, {q:.7, g:.030*k, a:.006, send:.10}); },
+    pop(i = 0, k = 1){ if (!ok()) return; const t = ac.currentTime, f = [587.3, 784, 880, 1174.7, 1568][i%5]; tone(t, .055, f*1.6, {g:.052*k, f1:f*2.4, a:.003, send:.30, pan:(h() - .5)*.7}); noise(t, .020, 4200, {q:.8, g:.036*k, a:.002, send:.20}); },
+    kaze(sec = 3, k = 1){ if (!ok()) return; const t = ac.currentTime; noise(t, sec, 420, {q:.7, g:.150*k, a:sec*.42, f1:1250, send:.25, pan:-.35}); noise(t + sec*.12, sec*.9, 900, {q:.8, g:.070*k, a:sec*.40, f1:2300, send:.30, pan:.40}); },
+    kasha(){ if (!ok()) return; const t = ac.currentTime; noise(t, .018, 3600, {q:1.0, g:.32, a:.001, send:.10}); tone(t, .030, 930, {g:.05, f1:520, a:.001, send:.08}); noise(t + .085, .026, 2300, {q:1.1, g:.26, a:.001, send:.12}); tone(t + .085, .040, 610, {g:.045, f1:360, a:.001, send:.10}); },
+    kiri(){ if (!ok()) return; const t = ac.currentTime + .02; [[1174.7, 3.4, 1], [1760, 3.0, .6], [2349.3, 2.6, .40], [3520, 1.8, .18]].forEach(([f, d, m], i)=>{ tone(t, d, f, {g:.034*m, a:.45, send:.7, pan:-.2}); tone(t, d, f*1.003, {g:.026*m, a:.55, send:.7, pan:.2}); }); },
     /* 鈴：大きな本坪鈴。中の玉が何度も当たって、がらがら鳴る */
     suzu(i = 0){ if (!ok()) return; const t = ac.currentTime + .03; let d = 0; for (let j = 0; j < 11; j++){ const g = .052*Math.pow(1 - j/12, .7)*(.6 + h()*.6), w = 1 + (h() - .5)*.02; [[612, .30, 1], [1043, .34, .9], [1585, .26, .75], [2390, .20, .55], [3560, .12, .35]].forEach(([f, l, m])=>tone(t + d, l*(.7 + h()*.5), f*w, {g:g*m, a:.0015, send:.34, pan:(h() - .5)*.3})); noise(t + d, .022, 2900, {q:.9, g:g*1.5, send:.25}); d += .038 + h()*.040 + (j > 7 ? .035 : 0); } },
     /* 戸：木のきしみ → 当たる音 */

@@ -30,10 +30,10 @@ function photoText(x){
 }
 const kotoba = c=>{ const t = c.id !== 'uso' ? FUMI.share.text : c.naosu ? FUMI.share.uso : FUMI.share.honto; return t.replace('{bird}', BIRDS[c.id].name).replace('{rank}', UN[c.un].name); };
 function openPhoto(){
-  const c = NOW; if (!c || STATE !== 'result') return; STATE = 'photo'; const cv = shoot(c), url = cv.toDataURL('image/jpeg', .93), bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  let file = null; try { file = new File([u8], `torimikuji-${c.rec.day}-${c.id}.jpg`, {type:'image/jpeg'}); } catch (e) {} PHOTO.file = file; PHOTO.url = url; PHOTO.text = kotoba(c); UI.photo(url);
+  const c = NOW, w = STATE === 'iwai' && MAI; if (!w && (!c || STATE !== 'result')) return; STATE = 'photo'; const cv = w ? shootIwai() : shoot(c), url = cv.toDataURL('image/jpeg', .93), bin = atob(url.split(',')[1]), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  let file = null; try { file = new File([u8], `torimikuji-${w ? today() + '-' + w : c.rec.day + '-' + c.id}.jpg`, {type:'image/jpeg'}); } catch (e) {} PHOTO.file = file; PHOTO.url = url; PHOTO.text = w ? enmokuBun() : kotoba(c); UI.photo(url);
 }
-function closePhoto(){ if (STATE !== 'photo') return; STATE = 'result'; UI.photo(null); }
+function closePhoto(){ if (STATE !== 'photo') return; STATE = MAI ? 'iwai' : 'result'; UI.photo(null); }
 async function kyoyu(){
   const d = {files:[PHOTO.file], text:PHOTO.text}; if (/^https?:$/.test(location.protocol)) d.text += '\n' + location.href.split(/[?#]/)[0];
   try { await navigator.share(d); } catch (e) { if (e && e.name !== 'AbortError') hozon(); }

@@ -68,10 +68,10 @@ function aimKey(p){ const r = Math.round(p.dot(KEYR)/KEYT)*KEYT, u = Math.round(
 
 /* ---- 空：明け方のぼかし・朝日・富士・遠い山。向きだけで決まるので、カメラが回っても動かない ---- */
 const SUN = {az:-.040, el:.2335};                          // ラジアン。奥（-z）が 0、右が＋
-const skyU = {uNoise:{value:noiseTex}, uT:{value:0}, uSun:{value:new THREE.Vector2(SUN.az, SUN.el)}};
+const skyU = {uNoise:{value:noiseTex}, uT:{value:0}, uSun:{value:new THREE.Vector2(SUN.az, SUN.el)}, uDai:{value:1}, uYo:{value:0}, uKin:{value:0}};   // uDai 日の大きさ、uYo 夜明け前の暗さ、uKin 昇りきった後の金色（どれも、お祝いの「初日の出」で動かす）
 const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), new THREE.ShaderMaterial({uniforms:skyU, side:THREE.BackSide, depthWrite:false, depthTest:false, fog:false,
   vertexShader:'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*vec4(mat3(viewMatrix)*position, 1.0); }',
-  fragmentShader:`precision highp float; varying vec3 vD; uniform sampler2D uNoise; uniform float uT; uniform vec2 uSun;
+  fragmentShader:`precision highp float; varying vec3 vD; uniform sampler2D uNoise; uniform float uT, uDai, uYo, uKin; uniform vec2 uSun;
     vec3 hex(float r, float g, float b){ return vec3(r, g, b)/255.0; }
     // 真後ろで、角度は ±180° に跳ぶ。むらの絵は一周でちょうど整数回くり返す倍率にして、つなぐ。縮小の段も使わない（跳ぶ所だけぼけた段を引いて、縦線になる）
     vec4 mura(vec2 p){ return ${renderer.capabilities.isWebGL2 ? 'textureLod(uNoise, p, 0.0)' : 'texture2D(uNoise, p)'}; }
@@ -86,9 +86,10 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), new THREE.Shade
       float cl = smoothstep(.50, .68, w)*smoothstep(8.0, 11.0, e)*smoothstep(34.0, 16.0, e);
       c = mix(c, mix(hex(255.,206.,180.), hex(168.,156.,206.), smoothstep(11.0, 20.0, e)), cl*.66);
       // 朝日：富士の頂にかかる
-      vec2 q = vec2((az - uSun.x)*cos(el), el - uSun.y); float r = length(q)*57.2958;
-      c += hex(255.,168.,92.)*(.34*exp(-r*r*.030) + .42*exp(-r*r*.30));
-      c = mix(c, hex(255.,247.,226.), smoothstep(1.02, .92, r));
+      vec2 q = vec2((az - uSun.x)*cos(el), el - uSun.y); float r = length(q)*57.2958/uDai, big = clamp(uDai - 1.0, 0.0, 1.0);
+      c = mix(c, c*vec3(1.06, .97, .86) + vec3(.15, .085, .02), uKin*exp(-r*r*.012));
+      c += hex(255.,168.,92.)*(.34*exp(-r*r*.030) + .42*exp(-r*r*.30))*mix(1.0, .62, big);
+      c = mix(c, mix(hex(255.,247.,226.), hex(255.,206.,140.), big*smoothstep(.25, 1.0, r)), smoothstep(1.02, mix(.92, .985, big), r));
       // 富士：なだらかに広がる裾、平らな頂、雪
       float x = a - uSun.x*57.2958 - .2, ax = max(abs(x) - .78, 0.0), top = 13.05 + (n1(a*.11, .33) - .5)*.55*smoothstep(1.4, .2, abs(x)), h = top*pow(clamp(1.0 - ax/22.0, 0.0, 1.0), 1.55);
       float fuji = smoothstep(.07, -.07, e - h), side = smoothstep(-1.3, 2.6, x + (n1(e*.085, .9) - .5)*5.0);
@@ -100,6 +101,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), new THREE.Shade
       float h2 = 7.0 + (n1(a*.0138889, .77) - .5)*6.0 + (n1(a*.05, .21) - .5)*1.4; c = mix(c, mix(hex(206.,160.,178.), hex(122.,120.,178.), smoothstep(4.0, 9.0, e)), smoothstep(.10, -.10, e - h2));
       c = mix(c, hex(150.,146.,190.), smoothstep(3.0, -1.0, e));
       c *= .976 + .05*mura(vec2(az, el)*2.22817).g;   // 紙の目
+      c = mix(c, c*vec3(.30, .36, .60) + hex(255.,140.,84.)*(.42*exp(-r*r*.010))*smoothstep(4.0, 12.0, e), uYo);
       /*水彩*/ gl_FragColor = vec4(c, 1.0); }`}));
 sky.frustumCulled = false; sky.renderOrder = -100; scene.add(sky);
 onTick(dt=>{ skyU.uT.value += dt; });

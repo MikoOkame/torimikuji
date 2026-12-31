@@ -35,7 +35,7 @@ class Bird {
     this.tip = pin(this.head, sk, BEAK); this.tt = pin(this.tail, sk, TAILTIP[b.wears.body] || TAILTIP[1]); this.long = b.wears.body === 4;
     this.kuchi = pin(this.head, sk, KUCHI); this.mune = munePts(id, this.m.userData.v2.bird).map(([k, p])=>[sk.bones[k], p]); this.tama = [...TAMA, ...(b.wears.body === 4 ? SIPPO4 : SIPPO)].map(([n, x, y, z, r, k])=>[pin(bone(n), sk, v3(x, y, z)), r, k]);
     this.hane = ['L', 'R'].map((k, i)=>{ const f = bone(`wing_${k}_2`), h = bone(`wing_${k}_3`); return [f, h, pin(h, sk, v3(HANE.x*(i ? -1 : 1), HANE.y, HANE.z))]; }); this.te = [0, 1].map(()=>({k:0, p:[0, 0, 0, 0]})); this.mite = null;
-    this.mix = new THREE.AnimationMixer(this.m); this.acts = new Set(); this.blend = new Map(); this.yaw = 0; this.look = {p:0, y:0, r:0, tp:0, ty:0, tr:0, k:7}; this.eye = null; this.lift = 8; this.floor = 0; this.air = false; this.rate = 1; this.nextIdle = 2 + hash(b.i*3 + 1)*4; this.free = false; this.rest = [this.neck, this.tail, ...this.hane.flatMap(h=>[h[0], h[1]])].map(o=>[o, o.quaternion.clone()]); this.play('idle', {fade:0});
+    this.mix = new THREE.AnimationMixer(this.m); this.acts = new Set(); this.blend = new Map(); this.yaw = 0; this.look = {p:0, y:0, r:0, tp:0, ty:0, tr:0, k:7}; this.eye = null; this.lift = 8; this.floor = 0; this.air = false; this.rate = 1; this.ue = null; this.nextIdle = 2 + hash(b.i*3 + 1)*4; this.free = false; this.rest = [this.neck, this.tail, ...this.hane.flatMap(h=>[h[0], h[1]])].map(o=>[o, o.quaternion.clone()]); this.play('idle', {fade:0});
     this.mix.setTime(hash(b.i + 4)*1.9); this.yomu();
   }
   // 首・尾・翼の「足す前の値」を、いまの骨から読み直す。mix.setTime・stopAllAction で姿勢を飛ばした時は、必ず呼ぶ
@@ -50,7 +50,7 @@ class Bird {
   // 一度だけの動き。sec を渡すと、その長さに合わせて速さを変える
   async once(name, {sec = CLIP[name].duration, fade = .10, then = 'idle', part = 1} = {}){ this.play(name, {loop:false, fade, speed:CLIP[name].duration/sec}); await wait(sec*part); if (then) this.play(then, {fade:.20}); }
   tick(dt){
-    if (this.s === this.def.s) SKIN[this.id].userData.ue = Math.max(sstep(.45, .80, this.g.position.y), sstep(.50, 1.05, this.g.position.z));          // 止まり木と手前では、光を上から当てる（21_suisai.js の UE）
+    if (this.s === this.def.s) SKIN[this.id].userData.ue = this.ue !== null ? this.ue : Math.max(sstep(.45, .80, this.g.position.y), sstep(.50, 1.05, this.g.position.z));          // 止まり木と手前では、光を上から当てる（21_suisai.js の UE）
     for (const [o, f] of this.blend){ f.t += dt; const k = f.t >= f.dur ? 1 : sstep(0, 1, f.t/f.dur); o.setEffectiveWeight(f.from + (f.to - f.from)*k); if (k >= 1){ this.blend.delete(o); if (f.to === 0){ o.stop(); this.acts.delete(o); } } }
     // ミキサーは、値の変わらない骨を書き戻さない。首・尾・翼は、足す前の値に戻してから進める（でないと、足した分が毎フレーム積もる）
     for (const [o, q] of this.rest) o.quaternion.copy(q); this.mix.update(dt*this.rate); for (const [o, q] of this.rest) q.copy(o.quaternion); this.g.rotation.y = this.yaw; this.g.updateMatrixWorld(true);
@@ -103,13 +103,18 @@ class Bird {
   }
   async turn(yaw, sec = .26){ await this.hop(this.pos.clone(), {sec:sec*Math.sqrt(this.s), yaw}); this.play('idle'); }
   /* 飛んで移る。着く所の手前で landing に変わる（landing は体が 0.17 高い所から始まる） */
-  async fly(to, {sec = 1.0, yaw = 0, arc = .22, land = .72} = {}){
+  async fly(to, {sec = 1.0, yaw = 0, arc = .22, land = .72, sound = true} = {}){
     const a = this.pos.clone(), hi = Math.max(a.y, to.y) + arc, b = v3((a.x + to.x)/2, hi, (a.z + to.z)/2), dir = Math.atan2(to.x - a.x, to.z - a.z), y0 = this.yaw, yd = this.turned(dir); this.air = true; this.play('hop_big', {loop:false, fade:.05, speed:2.2});
     let st = 0; const y1 = yaw;
     await tween(sec, (k, t)=>{ const u = 1 - k; this.g.position.set(u*u*a.x + 2*u*k*b.x + k*k*to.x, u*u*a.y + 2*u*k*b.y + k*k*to.y - (st ? 0 : 0), u*u*a.z + 2*u*k*b.z + k*k*to.z);
       if (st < 1 && t > .12){ st = 1; this.play('flying', {fade:.14, speed:2.1}); } if (st < 2 && t > .60){ st = 2; this.play('landing', {loop:false, fade:.16, speed:CLIP.landing.duration/land}); }
       this.yaw = t < .55 ? lerp(y0, yd, sstep(0, .3, t)) : lerp(yd, yd + Math.atan2(Math.sin(y1 - yd), Math.cos(y1 - yd)), sstep(.55, 1, t)); });
-    this.floor = to.y; await wait(Math.max(0, land - sec*.40)); this.air = false; this.yaw = y1; this.play('idle', {fade:.25}); this.ashioto();
+    this.floor = to.y; await wait(Math.max(0, land - sec*.40)); this.air = false; this.yaw = y1; this.play('idle', {fade:.25}); if (sound) this.ashioto();
+  }
+  /* 点をつないだ道に沿って飛ぶ（着地はしない）。飛ぶ動きの間、体は置いた場所より 0.2 高い。yaw を渡すと、終わりにその向きになる */
+  async tobu(pts, sec, {yaw = null, speed = 2.1, ease = smooth, fade = .12} = {}){
+    const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), d = v3(), y0 = this.yaw, mix = (a, b, k)=>a + Math.atan2(Math.sin(b - a), Math.cos(b - a))*k; this.air = true; this.play('flying', {fade, speed});
+    await tween(sec, (k, t)=>{ cv.getPointAt(k, this.g.position); cv.getTangentAt(k, d); const f = Math.hypot(d.x, d.z) > .08 ? Math.atan2(d.x, d.z) : this.yaw, y = mix(y0, f, sstep(0, .22, t)); this.yaw = yaw === null ? y : mix(y, yaw, sstep(.60, 1, t)); }, ease);
   }
   /* 枝の上でのひとり遊び */
   wander(dt){

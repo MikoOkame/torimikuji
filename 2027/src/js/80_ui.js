@@ -7,15 +7,16 @@ const UI = (()=>{
   function init(){
     $('title').textContent = FUMI.title; const r = document.createElement('small'); r.textContent = FUMI.roma; $('title').append(r); r.lang = 'en'; $('cr').textContent = FUMI.credit;
     for (const id of IDS){ const b = document.createElement('button'); b.setAttribute('aria-label', `${BIRDS[id].name}（${BIRDS[id].shu}）`); b.onclick = ()=>erabu(id); $('hits').append(b); hits[id] = b; }
-    $('touch').onclick = touched; $('bTie').onclick = ()=>{ SND.init(); musubiHe(); }; $('bImg').onclick = openPhoto; $('bImg').textContent = B.image; $('bClose').textContent = B.close; $('bClose').onclick = closePhoto; $('hold').textContent = B.hold; $('hold').hidden = !coarse;
+    $('touch').onclick = touched; $('bTie').onclick = ()=>{ SND.init(); STATE === 'iwai' ? iwaiOwari() : musubiHe(); }; $('mou').onclick = ()=>{ SND.init(); if (STATE === 'home') iwau(); }; $('bImg').onclick = openPhoto; $('bImg').textContent = B.image; $('bClose').textContent = B.close; $('bClose').onclick = closePhoto; $('hold').textContent = B.hold; $('hold').hidden = !coarse;
     const snd = ()=>{ $('snd').textContent = `${B.sound} ${SAVE.snd ? 'ON' : 'OFF'}`; $('snd').setAttribute('aria-pressed', !!SAVE.snd); }; $('snd').onclick = ()=>{ SAVE.snd = SAVE.snd ? 0 : 1; SND.init(); snd(); if (SAVE.snd) setTimeout(()=>SND.coin(1), 60); }; snd();
     addEventListener('pointerdown', ()=>SND.init(), {passive:true}); for (const e of ['gesturestart', 'contextmenu']) document.addEventListener(e, v=>{ if (v.target.id !== 'shot') v.preventDefault(); });
   }
   const say = t=>{ if (t) $('say').textContent = t; off($('say'), !t); copy(); };
   const copy = ()=>off($('cr'), ['say', 'acts'].every(i=>$(i).classList.contains('off')));       // 下の端の ©。文かボタンの出ている画面に出し、鳥の芝居の間は引っこめる
-  function home(on){ onoff(true); off($('title'), !on); off($('hits'), !on); $('touch').hidden = on; say(on ? (IDS.every(id=>SAVE.of(id)) ? FUMI.say.done : FUMI.say.pick) : null); if (on) layout(); }
+  function home(on){ onoff(true); off($('title'), !on); off($('hits'), !on); $('touch').hidden = on; const all = on && SAVE.sorotta; say(on ? (all ? FUMI.say.done : FUMI.say.pick) : null); if (all) $('mou').textContent = enmokuMei(); off($('mou'), !all); if (on) layout(); }        // 五羽とも結んだ日は、きょうの演目の札が出て、もう一度見られる
   const onoff = on=>off($('snd'), !on);
-  function acts(on, c){ $('touch').hidden = on; if (on) $('bTie').textContent = c.again && c.rec.tied ? B.again : B.tie; off($('acts'), !on); copy(); }
+  // c はくじ一回分。お祝いの終わりの絵では渡さない
+  function acts(on, c){ $('touch').hidden = on; if (on){ $('bTie').textContent = !c ? B.close : c.again && c.rec.tied ? B.again : B.tie; $('acts').classList.toggle('naka', !c); } off($('acts'), !on); copy(); }
   function photo(url){
     $('photo').hidden = !url; if (!url){ $('shot').removeAttribute('src'); return; } $('shot').src = url; $('shot').alt = PHOTO.text;
     let can = false; try { can = coarse && PHOTO.file && navigator.canShare && navigator.canShare({files:[PHOTO.file]}); } catch (e) {} $('bShare').textContent = can ? B.share : B.save; $('bShare').onclick = can ? kyoyu : hozon;
@@ -26,5 +27,6 @@ const UI = (()=>{
 })();
 function layout(){
   if (!EDA.g) return; if (STATE === 'home'){ camSet(SHOT.home); UI.place(); }
+  else if (MAI && (STATE === 'iwai' || STATE === 'photo')){ CAM.tw = null; camSet(IWAI[MAI].shot()); }
   else if ((STATE === 'result' || STATE === 'photo') && NOW && kuji.fold < .01){ const {cam, ga} = kekkaShot(NOW); CAM.tw = null; camSet(cam); Object.assign(GA, ga); }
 }

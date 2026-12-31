@@ -60,6 +60,12 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 .fuda:focus-visible{outline:2px solid var(--shu);outline-offset:3px}
 #acts{position:fixed;left:0;right:0;bottom:calc(var(--sb) + max(3.4vh,32px));display:flex;justify-content:center;gap:16px;transition:opacity .5s}
 
+/* お祝いの札（枝の前）と、集合写真の白いふち、場面を替える幕 */
+#mou{position:fixed;left:50%;bottom:calc(var(--sb) + max(5.2vh,34px) + clamp(17px,2.5vh,25px)*2.1);transform:translateX(-50%);transition:opacity .5s}
+#mou:active{transform:translate(-50%,.1em)}
+#waku{position:fixed;inset:0;border:12px solid #fffdf8;border-width:calc(var(--st) + 12px) 12px calc(var(--sb) + 28px);pointer-events:none}
+#maku{position:fixed;inset:0;opacity:0;visibility:hidden;pointer-events:none}
+
 #snd{position:fixed;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(var(--st) + 4px);padding:12px;font-size:15px;letter-spacing:.12em;color:#352a44;font-weight:800;--f:.14em;--g:.5em}
 
 #photo{position:fixed;inset:0;background:#e4dccb;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;padding:calc(var(--st) + 2.4vh) 5vw calc(var(--sb) + 2.6vh)}
@@ -68,7 +74,7 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 #photo div{display:flex;gap:16px}
 
 #veil{position:fixed;inset:0;background:#4a5788;transition:opacity .9s;pointer-events:none;display:grid;place-items:center;text-align:center;padding:2em;line-height:2}
-@media (min-aspect-ratio:95/100){ #title{font-size:min(9vw,11vh)} #acts{right:50%} }   /* 横長はくじが右なので、ボタンは鳥の側に置く */
+@media (min-aspect-ratio:95/100){ #title{font-size:min(9vw,11vh)} #acts{right:50%} #acts.naka{right:0} }   /* 横長はくじが右なので、ボタンは鳥の側に置く */
 </style>
 </head>
 <body>
@@ -76,6 +82,9 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 <h1 id="title"></h1>
 <p id="say" class="off" aria-live="polite"></p>
 <div id="hits" class="off"></div>
+<button id="mou" class="fuda off"></button>
+<div id="waku" class="off"></div>
+<div id="maku"></div>
 <button id="touch" hidden></button>
 <div id="acts" class="off"><button id="bImg" class="fuda"></button><button id="bTie" class="fuda"></button></div>
 <button id="snd"></button>

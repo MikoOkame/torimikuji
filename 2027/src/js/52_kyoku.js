@@ -88,6 +88,8 @@ const KYOKU = (()=>{
     onoff(v){ if (!SND.ac || !!v === on) return; if (!X) X = tsunagu(SND.ac, SND.bus); on = !!v; ban++; if (on){ base = null; oto(.05); susumu(ban); } else { if (base !== null) pos = Math.floor((((X.ac.currentTime - base)%LOOP + LOOP)%LOOP)/BAR)*BAR; oto(.015); } },
     /* 遠鳴り：直接の音だけ下げて、響きを残す */
     toku(v){ tooi = !!v; if (X && on) oto(.35); },
+    /* 曲の楽器で、いま一度だけ鳴らす。[楽器, 高さ（重ねる時は配列）, 何秒あと, 長さ（秒）, 強さ 1〜127] のならび */
+    naru(L){ if (!X || !on || X.ac.state !== 'running') return; const t = X.ac.currentTime + .02; for (const [p, m, dt, d, v] of L) hiku(X, {p, m:[].concat(m), d, v:v/127, up:false}, t + dt); },
     get now(){ return base === null ? pos : X.ac.currentTime - base; },
   };
 })();
