@@ -1,5 +1,5 @@
 // 通しの確かめ：node omikuji/tools/e2e.mjs（先に build.mjs。playwright が要る）
-//   実際の画面を押して、五羽を引く → 画像 → 結ぶ → もう一度見る → 開き直す → 次の日。途中で閉じた時、出る割合、音と水彩の切り替えも見る。時計は ?step=1 で手送りする。
+//   実際の画面を押して、五羽を引く → 画像 → 結ぶ → もう一度見る → 開き直す → 次の日。途中で閉じた時、出る割合、音の切り替えも見る。時計は ?step=1 で手送りする。
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -37,10 +37,9 @@ async function ato(browser){                               // 後の三羽（ウ
   await t.tori('mejiro'); let s = await t.until(s=>s.acts); ok('もう一度押すと、同じくじが出る', s.log === 5 && s.tie === '結びなおす', s.tie); await t.push('bTie'); s = await t.until(s=>s.s === 'home'); ok('結びなおすと、同じ所に戻る', await pos() === p0 && s.log === 5);
   await t.go('day=2027-01-01'); s = await t.st(); ok('開き直しても残る', s.log === 5 && s.musubi === 5 && s.say === '五羽とも、また明日。'); await owari(t, '後の三羽');
 }
-async function kirikae(browser){                           // 左上の「音」「水彩」：押すと変わり、開き直しても残る。水彩のまま一羽引く
-  const t = await open(browser), me = id=>t.page.evaluate(id=>{ const r = document.getElementById(id).getBoundingClientRect(); return [r.x + r.width/2, r.y + r.height/2]; }, id), fumi = ()=>t.page.evaluate(()=>[document.getElementById('snd').textContent, document.getElementById('mizu').textContent, __g.SAVE.snd, __g.SAVE.mizu, +__g.SUI.uWater.value.toFixed(3)].join());
-  await t.go('reset&day=2027-01-01'); ok('はじめは 音 ON・水彩 OFF', await fumi() === '音 ON,水彩 OFF,1,0,0', await fumi()); await t.page.touchscreen.tap(...await me('mizu')); await t.step(.2); const naka = +(await fumi()).split(',')[4]; await t.step(1); ok('水彩を押すと、だんだん変わる', naka > 0 && naka < 1 && await fumi() === '音 ON,水彩 ON,1,1,1', naka + ' → ' + await fumi());
-  await t.page.touchscreen.tap(...await me('snd')); await t.go('day=2027-01-01'); ok('開き直しても残る（音と水彩）', await fumi() === '音 OFF,水彩 ON,0,1,1', await fumi()); await hiku(t, ['mejiro'], 0); await t.page.touchscreen.tap(...await me('mizu')); await t.step(1); ok('水彩を戻す', await fumi() === '音 OFF,水彩 OFF,0,0,0', await fumi()); await owari(t, '切り替え');
+async function kirikae(browser){                           // 左上の「音」：押すと変わり、開き直しても残る
+  const t = await open(browser), oto = ()=>t.page.evaluate(()=>[document.getElementById('snd').textContent, __g.SAVE.snd].join()), osu = async ()=>{ await t.page.touchscreen.tap(...await t.page.evaluate(()=>{ const r = document.getElementById('snd').getBoundingClientRect(); return [r.x + r.width/2, r.y + r.height/2]; })); await t.step(.1); };
+  await t.go('reset&day=2027-01-01'); ok('はじめは 音 ON', await oto() === '音 ON,1', await oto()); await osu(); ok('音を押すと OFF', await oto() === '音 OFF,0', await oto()); await t.go('day=2027-01-01'); ok('開き直しても残る（音）', await oto() === '音 OFF,0', await oto()); await osu(); ok('もう一度押すと ON', await oto() === '音 ON,1', await oto()); await owari(t, '音');
 }
 async function asu(browser){                               // 次の日
   const t = await open(browser); await t.go('reset&day=2027-01-01'); await t.page.evaluate(()=>localStorage.setItem('tori-mikuji-v1', JSON.stringify({log:__g.IDS.map((b, un)=>({day:'2027-01-01', b, un, tied:1})), snd:1})));

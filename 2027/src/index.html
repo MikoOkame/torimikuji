@@ -40,7 +40,7 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
   --f:.13em;--g:.6em;pointer-events:none;transition:opacity .5s}
 
 /* 絵の上に直に載る字の、白い縁取り。同じ字を十六方向へずらして敷く（-webkit-text-stroke は、明朝のとがった所に棘が出る） */
-#title,#title small,#say,#sw button{--c:#fffdf8;text-shadow:var(--f) 0 0 var(--c),calc(var(--f)*.924) calc(var(--f)*.383) 0 var(--c),calc(var(--f)*.707) calc(var(--f)*.707) 0 var(--c),calc(var(--f)*.383) calc(var(--f)*.924) 0 var(--c),
+#title,#title small,#say,#snd{--c:#fffdf8;text-shadow:var(--f) 0 0 var(--c),calc(var(--f)*.924) calc(var(--f)*.383) 0 var(--c),calc(var(--f)*.707) calc(var(--f)*.707) 0 var(--c),calc(var(--f)*.383) calc(var(--f)*.924) 0 var(--c),
   0 var(--f) 0 var(--c),calc(var(--f)*-.383) calc(var(--f)*.924) 0 var(--c),calc(var(--f)*-.707) calc(var(--f)*.707) 0 var(--c),calc(var(--f)*-.924) calc(var(--f)*.383) 0 var(--c),
   calc(var(--f)*-1) 0 0 var(--c),calc(var(--f)*-.924) calc(var(--f)*-.383) 0 var(--c),calc(var(--f)*-.707) calc(var(--f)*-.707) 0 var(--c),calc(var(--f)*-.383) calc(var(--f)*-.924) 0 var(--c),
   0 calc(var(--f)*-1) 0 var(--c),calc(var(--f)*.383) calc(var(--f)*-.924) 0 var(--c),calc(var(--f)*.707) calc(var(--f)*-.707) 0 var(--c),calc(var(--f)*.924) calc(var(--f)*-.383) 0 var(--c),
@@ -59,8 +59,7 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 .fuda:focus-visible{outline:2px solid var(--shu);outline-offset:3px}
 #acts{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 3.4vh);display:flex;justify-content:center;gap:16px;transition:opacity .5s}
 
-#sw{position:fixed;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(var(--st) + 4px);display:flex;transition:opacity .5s}
-#sw button{padding:12px;font-size:15px;letter-spacing:.12em;color:#352a44;font-weight:800;--f:.14em;--g:.5em}
+#snd{position:fixed;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(var(--st) + 4px);padding:12px;font-size:15px;letter-spacing:.12em;color:#352a44;font-weight:800;--f:.14em;--g:.5em}
 
 #photo{position:fixed;inset:0;background:#e4dccb;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;padding:calc(var(--st) + 2.4vh) 5vw calc(var(--sb) + 2.6vh)}
 #photo img{display:block;min-height:0;max-width:100%;max-height:min(74vh,125vw);flex:0 1 auto;box-shadow:0 .3em 1.2em rgba(70,50,60,.28);-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
@@ -78,7 +77,7 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 <div id="hits" class="off"></div>
 <button id="touch" hidden></button>
 <div id="acts" class="off"><button id="bImg" class="fuda"></button><button id="bTie" class="fuda"></button></div>
-<div id="sw"><button id="snd"></button><button id="mizu"></button></div>
+<button id="snd"></button>
 <div id="photo" hidden><img id="shot" alt=""><p id="hold"></p><div><button id="bShare" class="fuda"></button><button id="bClose" class="fuda"></button></div></div>
 <div id="veil"></div>
 <script>
