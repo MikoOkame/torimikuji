@@ -45,7 +45,7 @@ onTick(()=>{ for (const g of musubi.values()) g.children[0].rotation.x = Math.si
 /* ---- 選ぶ ---- */
 async function erabu(id){
   if (STATE !== 'home') return; STATE = 'trip'; SND.init(); UI.home(false);
-  const b = HOME[id], rec = SAVE.of(id), c = NOW = {id, b, mates:[], rec, again:!!rec, un:rec ? rec.un : 0}; b.free = false; b.face(); b.eye = null; EDA.tags[id].userData.kv = 1.6;
+  const b = HOME[id], rec = SAVE.of(id), c = NOW = {id, b, mates:[], rec, again:!!rec, un:rec ? rec.un : 0}; b.free = false; b.face(); b.eye = null; EDA.tags[id].userData.kv = 1.6; b.naku();        // 呼ばれて、返事をする
   if (rec) return mouIchido(c);
   await b.deru(); camGo(markShot(c), 1.5); await SCRIPT[id].kuru(c);
   /* 渡す */
@@ -89,13 +89,14 @@ async function naosu(c){
   b.play('idle'); b.eye = null;
 }
 
-/* ---- 運勢ごとの、鳥のようす ---- */
-const YOSU = {大吉:{clip:'sing_hop', eye:'smile'}, 中吉:{clip:'sing', eye:'smile'}, 小吉:{clip:'idle', eye:null, f:[.05, 0, .32]}, 吉:{clip:'idle', eye:'smile', f:[.05, 0, 0]}, 末吉:{clip:'sit', eye:'half', f:[0, 0, 0]}, 凶:{clip:'idle', eye:'sad', f:[-.42, 0, 0]}};
+/* ---- 運勢ごとの、鳥のようす。koe は鳴く時（秒）。末吉と凶では鳴かない ---- */
+const YOSU = {大吉:{clip:'sing_hop', eye:'smile', koe:[.45, 2.50]}, 中吉:{clip:'sing', eye:'smile', koe:[.95]}, 小吉:{clip:'idle', eye:null, f:[.05, 0, .32], koe:[.55]}, 吉:{clip:'idle', eye:'smile', f:[.05, 0, 0], koe:[.90]}, 末吉:{clip:'sit', eye:'half', f:[0, 0, 0]}, 凶:{clip:'idle', eye:'sad', f:[-.42, 0, 0]}};
 // 並んでいる間は、隣の鳥がいる側の翼をたたんでおく
 function narabiHane(L){ for (const b of L){ const x = L.filter(o=>o !== b).map(o=>(o.pos.x - b.pos.x)*Math.cos(b.yaw) - (o.pos.z - b.pos.z)*Math.sin(b.yaw)); b.tojiru(x.some(v=>v > 0), x.some(v=>v < 0)); } }
 function yorokobu(c, un){
   narabiHane(minna(c));
   const u = UN[un].name, y = YOSU[u], live = ()=>NOW === c && STATE === 'result'; if (u === '大吉') for (let i = 0; i < 5; i++) wait(i*.34).then(()=>{ if (live()) fly.burst('kin', fromScreen(yoko() ? -.35 : 0, 1.06, CAM.d*.82), 14, {wide:yoko() ? .34 : .30, size:CAM.d*.82/2}); });
+  for (const s of y.koe || []) wait(s).then(()=>nakikawasu(minna(c), 1, live));
   minna(c).forEach(async (b, i)=>{ b.face(); await wait(i*.13); if (!live()) return;
     if (u === '凶'){ b.face(-.10, .55, 0, 11); await wait(.22); b.face(-.10, -.55, 0, 11); await wait(.24); b.face(-.10, .40, 0, 11); await wait(.22); if (!live()) return; } else if (u === '中吉'){ await b.once('hop_big', {sec:.42}); if (live()) await b.once('hop_big', {sec:.42}); if (!live()) return; } else if (u === '吉'){ await unazuku(b, 2); if (!live()) return; } else if (u === '小吉'){ await b.once('hop', {sec:.38}); if (!live()) return; }
     b.eye = c.id === 'uso' && u === '大吉' ? 'cool' : y.eye; b.play(y.clip, {fade:.2}); if (y.f) b.face(y.f[0], y.f[1], y.f[2]*(i%2 ? -1 : 1), 5); });
@@ -122,7 +123,7 @@ async function musubiHe(){
   SND.kami(4); await tween(.46, k=>{ const a = k*TAU*1.25; g.position.set(e.x, q.p.y + Math.sin(a)*(q.r + .02), q.p.z + Math.cos(a)*(q.r + .02)); g.rotation.set(-a, 0, Math.PI/2); g.scale.multiplyScalar(.98); });
   g.visible = false; SAVE.tie(rec); musubu(rec, true); SND.kami(5); fly.burst('yuki', q.p, 12, {wide:.07}); fly.burst('ume', q.p.clone().add(v3(0, .06, .04)), 5, {wide:.12}); fuda(c.id); for (const b of minna(c)) b.ou(null, 6);
   /* 結び終わってから、鳥が枝へ帰る */
-  const home = Promise.all([(async ()=>{ await wait(.30); await c.b.modoru(EDA.perch[c.id]); })(), ...c.mates.map(async (m, i)=>{ const x = m.pos.x > .05 ? 1 : -1; await wait(x > 0 ? .45 : .90); await m.fly(v3(x*2.0, 1.5 + i*.2, 2.4), {sec:1.2, yaw:x*1.3, arc:.1, land:.3}); m.gone(); })]);      // 連れは、立っている側へ抜ける
+  const home = Promise.all([(async ()=>{ await wait(.30); await c.b.modoru(EDA.perch[c.id]); c.b.naku(.8); })(), ...c.mates.map(async (m, i)=>{ const x = m.pos.x > .05 ? 1 : -1; await wait(x > 0 ? .45 : .90); await m.fly(v3(x*2.0, 1.5 + i*.2, 2.4), {sec:1.2, yaw:x*1.3, arc:.1, land:.3}); m.gone(); })]);      // 連れは、立っている側へ抜ける
   await wait(.55); await Promise.all([home, camGo(SHOT.home, 1.35)]); NOW = null; SAVE.sorotta && !SAVE.iwai.mi ? iwau() : ieHe();
 }
 function fuda(id, kick = true){ const r = SAVE.of(id); EDA.mark(id, r ? (id === 'uso' ? DAIKICHI : r.un) : null); if (kick && r) EDA.tags[id].userData.kv = 2.2; }

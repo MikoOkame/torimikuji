@@ -39,7 +39,12 @@ const skin = {}, sd = path.join(root, 'assets/bird/skin');
 if (fs.existsSync(sd)) for (const f of fs.readdirSync(sd)){ const k = f.match(/^tex_bird_omikuji_\d+_([a-z]+)\.jpg$/); if (k) skin[k[1]] = b64(fs.readFileSync(path.join(sd, f))); }
 const kari = Object.keys(wears).filter(k=>!skin[k]);
 
-const DATA = `{nen:"${nen}",fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)}}`;
+// 声：torinokoe から出した物を、src/data/koe/<鳥>.json か .txt に置く（中身は JSON でも、それを base64 にした物でもいい）
+const koe = {}, kd = path.join(src, 'data/koe');
+for (const f of fs.readdirSync(kd)){ const [, id] = f.match(/^([a-z]+)\.(?:json|txt)$/) || []; if (!wears[id]) throw new Error('src/data/koe/ に、五羽のどれでもない名前がある：' + f); if (koe[id]) throw new Error('声が二つある：' + id); const s = fs.readFileSync(path.join(kd, f), 'utf8').trim(), o = JSON.parse(s.startsWith('{') ? s : Buffer.from(s, 'base64').toString('utf8')); if (!Array.isArray(o.strokes) || !o.strokes.length) throw new Error('torinokoe の形ではない：' + f); koe[id] = o; }
+const damari = Object.keys(wears).filter(k=>!koe[k]);
+
+const DATA = `{nen:"${nen}",fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)},koe:${JSON.stringify(koe)}}`;
 const ogp = `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.jpg"><meta name="twitter:card" content="summary_large_image">`;
 let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
 const put = (k, v)=>{ if (!html.includes(k)) throw new Error('src/index.html に ' + k + ' が無い'); html = html.replace(k, ()=>v); };
@@ -65,4 +70,4 @@ ${ogp}
 <body><a href="${nen}/">${fumi.title} ${nen}</a></body>
 </html>
 `);
-console.log(`${nen}/index.html ${newest ? 'と、入口の index.html ' : ''}を作った（${(html.length/1024).toFixed(0)} KB。鳥 ${(S.glb.length/1024).toFixed(0)} KB）` + (kari.length ? `\n仮の姿の鳥：${kari.map(k=>wears[k].name).join('・')}（皮がまだ）` : ''));
+console.log(`${nen}/index.html ${newest ? 'と、入口の index.html ' : ''}を作った（${(html.length/1024).toFixed(0)} KB。鳥 ${(S.glb.length/1024).toFixed(0)} KB）` + (kari.length ? `\n仮の姿の鳥：${kari.map(k=>wears[k].name).join('・')}（皮がまだ）` : '') + (damari.length ? `\n鳴かない鳥：${damari.map(k=>wears[k].name).join('・')}（声がまだ）` : ''));

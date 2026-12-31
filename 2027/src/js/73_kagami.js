@@ -58,7 +58,7 @@
       for (let i = 0; i < 4; i++){ await haku(.99); camGo(S(...YOSE[i]), 1.25); noru(i); await wait(HAKU*2 - .16); }
       await haku(2.25); camGo(S(...YOSE[4]), 2.0); await yuki(); await wait(HAKU*1.2);
       await haku(.62); await daidai(); await wait(.10); for (const b of TORI()) te(b, OTTO, .20); await wait(1.9); await Promise.all(TORI().map(b=>te(b, OTTO, .42, 0)));
-      await haku(); for (const b of TORI()) b.eye = b.id === 'uso' ? 'cool' : 'smile'; yamaon(); for (let i = 0; i < 6; i++) wait(i*.17).then(()=>fly.burst('kin', fromScreen(lerp(-.8, .8, hash(i + 3)), 1.05, CAM.d*.86), 16, {wide:.34, size:CAM.d*.36})); camGo(kime(), 1.9); await wait(1.9);
+      await haku(); for (const b of TORI()) b.eye = b.id === 'uso' ? 'cool' : 'smile'; yamaon(); utau(); for (let i = 0; i < 6; i++) wait(i*.17).then(()=>fly.burst('kin', fromScreen(lerp(-.8, .8, hash(i + 3)), 1.05, CAM.d*.86), 16, {wide:.34, size:CAM.d*.36})); camGo(kime(), 1.9); await wait(1.9);
       (async ()=>{ for (let i = 0; MAI === 'kagami'; i++){ await wait(2.4 + (i%3)*.5); if (STATE === 'iwai'){ T.w += i%2 ? .14 : -.14; if (i%3 === 1) HOME.shimaenaga.face(-.13, i%2 ? .5 : -.5, 0, 5); if (i%3 === 2) HOME.shimaenaga.face(-.13); } } })();      // 絵になってからも、かすかに揺れている
     },
     shot:()=>kime(),

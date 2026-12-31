@@ -91,6 +91,7 @@ class Bird {
   get pos(){ return this.g.position; }
   // 足音。何羽かで来る鳥は、重なって大きくならないように、一羽ずつを小さくする
   ashioto(k = 1){ if (!MUON.has(this.id)) SND.step(this.s, k/Math.sqrt(this.def.koe)); }
+  naku(vol = 1){ KOE.naku(this, vol); }
   yawTo(p){ return Math.atan2(p.x - this.pos.x, p.z - this.pos.z); }
   turned(yaw){ const d = Math.atan2(Math.sin(yaw - this.yaw), Math.cos(yaw - this.yaw)); return this.yaw + d; }
   /* ぴょんと跳ぶ。向きも一緒に変える。mawari は回る向き（1 は左回り、-1 は右回り、0 は近い方）：並んだ鳥は、尾が隣と反対の側を通るように回る */
@@ -131,7 +132,7 @@ class Bird {
     if ((this.nextIdle -= dt) > 0) return; const r = Math.random(); this.nextIdle = 3.5 + Math.random()*6;
     if (r < .30) this.face((Math.random() - .3)*.5, (Math.random() - .5)*1.5, (Math.random() - .5)*.5, 9);
     else if (r < .48) this.face();
-    else { const c = r < .62 ? 'preen' : r < .74 ? 'stretch' : r < .88 ? 'sing' : 'hop'; this.face(); this.play(c, {loop:false, fade:.25}); const n = this.cur; wait(CLIP[c].duration - .1).then(()=>{ if (this.free && this.cur === n) this.play('idle', {fade:.3}); }); this.nextIdle += CLIP[c].duration; }
+    else { const c = r < .62 ? 'preen' : r < .74 ? 'stretch' : r < .88 ? 'sing' : 'hop'; this.face(); this.play(c, {loop:false, fade:.25}); if (c === 'sing') this.naku(.7); const n = this.cur; wait(CLIP[c].duration - .1).then(()=>{ if (this.free && this.cur === n) this.play('idle', {fade:.3}); }); this.nextIdle += CLIP[c].duration; }
   }
   gone(){ scene.remove(this.g); birds.splice(birds.indexOf(this), 1); }
 }

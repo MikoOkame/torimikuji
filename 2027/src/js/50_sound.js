@@ -1,15 +1,15 @@
 /* =====================================================================
-   効果音：鈴・賽銭・戸・紙・足音。全部ここで合成する。曲は 51_fu.js（譜面）と 52_kyoku.js
+   効果音：鈴・賽銭・戸・紙・足音。全部ここで合成する。曲は 51_fu.js（譜面）と 52_kyoku.js、鳥の声は 53_koe.js
    ===================================================================== */
 const SND = (()=>{
   let ac = null, bus, out, rev, white, n = 0; const h = ()=>hash(n++*7 + 3);
   function init(){
-    if (ac){ if (ac.state !== 'running') ac.resume().catch(()=>{}); KYOKU.onoff(SAVE.snd); return; }
+    if (ac){ if (ac.state !== 'running') ac.resume().catch(()=>{}); KYOKU.onoff(SAVE.snd); KOE.onoff(SAVE.snd); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A();
     const c = ac.createDynamicsCompressor(), up = ac.createGain(); c.threshold.value = -6; c.knee.value = 12; c.ratio.value = 3; c.attack.value = .01; c.release.value = .25; up.gain.value = 1.15; bus = c; out = ac.createGain(); out.gain.value = 2.0; out.connect(c); c.connect(up); up.connect(ac.destination);
     const N = ac.sampleRate; white = ac.createBuffer(1, N*2, N); { const d = white.getChannelData(0), r = mulberry(11); for (let i = 0; i < d.length; i++) d[i] = r()*2 - 1; }
     const ir = ac.createBuffer(2, Math.round(N*1.1), N); for (let ch = 0; ch < 2; ch++){ const d = ir.getChannelData(ch), r = mulberry(21 + ch); let lp = 0; for (let i = 0; i < d.length; i++){ const t = i/N; lp += (r()*2 - 1 - lp)*lerp(.65, .12, Math.min(1, t/.8)); d[i] = lp*Math.exp(-t*5.2)*.5; } }   // 雪の境内：短く、こもった響き
-    rev = ac.createGain(); const hp = ac.createBiquadFilter(), cv = ac.createConvolver(); hp.type = 'highpass'; hp.frequency.value = 300; cv.buffer = ir; rev.connect(hp); hp.connect(cv); cv.connect(out); ac.resume().catch(()=>{}); KYOKU.onoff(SAVE.snd);
+    rev = ac.createGain(); const hp = ac.createBiquadFilter(), cv = ac.createConvolver(); hp.type = 'highpass'; hp.frequency.value = 300; cv.buffer = ir; rev.connect(hp); hp.connect(cv); cv.connect(out); ac.resume().catch(()=>{}); KYOKU.onoff(SAVE.snd); KOE.onoff(SAVE.snd);
   }
   const ok = ()=>ac && SAVE.snd && ac.state === 'running';
   function put(src, chain, t, dur, g, a, send, pan){
@@ -22,7 +22,7 @@ const SND = (()=>{
   const kin = (t, g, k = 1)=>{ [[3480, .42, 1], [5210, .50, .8], [7930, .34, .55], [10900, .20, .34]].forEach(([f, d, m])=>tone(t, d*(.8 + h()*.3), f*k*(1 + (h() - .5)*.012), {g:g*m, a:.001, send:.28})); noise(t, .012, 6200, {q:.8, g:g*1.1, a:.0008}); };
   const ki = (t, g)=>{ noise(t, .070, 520*(.9 + h()*.2), {q:2.2, g:.30*g, send:.22}); tone(t, .085, 205*(.95 + h()*.1), {g:.16*g, f1:150, send:.2}); };      // 木に当たる
   const F = {
-    init, get ac(){ return ac; }, get out(){ return out; }, get bus(){ return bus; },
+    init, get ac(){ return ac; }, get out(){ return out; }, get bus(){ return bus; }, get rev(){ return rev; },
     /* 足音：小さな爪が、雪と石に触れるだけ。片足ずつ二つ、短く高く。低い音は入れない（重く聞こえる） */
     step(s = 1, k = 1){ if (!ok()) return; const t = ac.currentTime, u = 1/Math.sqrt(s), g = .036*k; noise(t, .014, 5200*u*(.92 + h()*.16), {q:.8, g, a:.001, send:.04}); noise(t + .024 + h()*.010, .012, 6100*u, {q:.9, g:g*.55, a:.001, send:.03}); noise(t, .034, 1500*u, {q:.6, g:g*.45, a:.004, send:.06}); },
     coin(k){ if (!ok()) return; const t = ac.currentTime + .01; if (k === 0){ kin(t, .020, 1); kin(t + .16, .012, 1.02); } else kin(t, k === 2 ? .013 : .030, k === 2 ? .97 : 1.01); },

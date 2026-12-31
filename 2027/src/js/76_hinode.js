@@ -32,7 +32,7 @@
       /* 日が昇る */
       const T = HAKU*11.5; tween(T, noboru, t=>t); wait(T*.105).then(()=>{ SND.kiri(); hikaru(2.4); }); await wait(HAKU*2);
       const Y = {}; for (let i = 0; i < 5; i++){ Y[JUN[i]] = yokogiru(HOME[JUN[i]], i); if (i === 1) camGo(S(1.46, 1.96, -.03), 4.0); await wait(HAKU*2); }
-      await wait(HAKU*1.6); const M = Promise.all(goha().map(async b=>{ await Y[b.id]; await modoru(b); })); camGo(KIME_E, 2.6); await M; await haku(); yamaon(); for (let i = 0; i < 6; i++) wait(i*.17).then(()=>fly.burst('kin', fromScreen(lerp(-.8, .8, hash(i + 3)), 1.05, CAM.d*.86), 16, {wide:.34, size:CAM.d*.36})); goha().forEach((b, i)=>wait(Math.abs(X[b.id])*.45).then(()=>{ b.eye = b.id === 'uso' ? 'cool' : 'smile'; b.play(b.id === 'uso' ? 'idle' : 'sing_hop', {fade:.18}); })); await wait(2.2);
+      await wait(HAKU*1.6); const M = Promise.all(goha().map(async b=>{ await Y[b.id]; await modoru(b); })); camGo(KIME_E, 2.6); await M; await haku(); yamaon(); utau(); for (let i = 0; i < 6; i++) wait(i*.17).then(()=>fly.burst('kin', fromScreen(lerp(-.8, .8, hash(i + 3)), 1.05, CAM.d*.86), 16, {wide:.34, size:CAM.d*.36})); goha().forEach((b, i)=>wait(Math.abs(X[b.id])*.45).then(()=>{ b.eye = b.id === 'uso' ? 'cool' : 'smile'; b.play(b.id === 'uso' ? 'idle' : 'sing_hop', {fade:.18}); })); await wait(2.2);
     },
     shot:()=>KIME_E,
     sha(){ goha().forEach((b, i)=>{ b.set(kasa(b.id), 0); sugata(b, b.id === 'uso' ? 'idle' : ['sing', 'sing_hop'][i%2], .45 + i*.23, b.id === 'uso' ? 'cool' : 'smile', .04, 0, [.10, -.08, 0, -.12, .12][i]); }); return {cam:S(1.30, 0, -.05), mae:()=>chirasu('kin', 34, (i, q)=>({p:fromScreen(lerp(-.96, .96, hash(i*7 + 6 + q)), lerp(-.20, .97, (i + hash(i*7 + 8))/34), CAM.d*lerp(.72, 1.05, hash(i*7 + 5))), s:CAM.d*.36}))}; },

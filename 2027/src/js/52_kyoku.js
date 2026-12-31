@@ -6,7 +6,7 @@ const KYOKU = (()=>{
   const STEP = 60/FU.bpm/4, BAR = STEP*16, LOOP = FU.dan.reduce((a, d)=>a + d[1], 0)*BAR, DRY = .80, WET = .26, OTO = .62;
   /* [音量, 左右, 残響へ送る量] */
   const MIX = {koto:[.96, -.20, .42], koto2:[.60, .22, .36], fue:[.48, .06, .66], sho:[.50, 0, .55], soko:[.62, 0, .10], tsuzumi:[.50, .34, .50], taiko:[.56, -.12, .30], suzu:[.80, -.40, .60]};
-  const EV = Object.keys(MIX).flatMap(p=>fuyomi(FU[p]).map(([t, m, d, v, up])=>({t:t*STEP, p, m, d:d*STEP, v:v/127, up}))).sort((a, b)=>a.t - b.t);
+  const EV = Object.keys(MIX).flatMap(p=>fuyomi(FU[p]).map(([t, m, d, v, up])=>({t:t*STEP, p, m, d:d*STEP, v:v/127, up}))).sort((a, b)=>a.t - b.t), SHO = EV.filter(e=>e.p === 'sho');
   const hz = m=>440*Math.pow(2, (m - 69)/12), takai = f=>f > 1400 ? 1400/f : 1;                 // 高い音ほど弱める（耳に刺さるため）
 
   /* ---- つなぐ ---- */
@@ -91,5 +91,7 @@ const KYOKU = (()=>{
     /* 曲の楽器で、いま一度だけ鳴らす。[楽器, 高さ（重ねる時は配列）, 何秒あと, 長さ（秒）, 強さ 1〜127] のならび */
     naru(L){ if (!X || !on || X.ac.state !== 'running') return; const t = X.ac.currentTime + .02; for (const [p, m, dt, d, v] of L) hiku(X, {p, m:[].concat(m), d, v:v/127, up:false}, t + dt); },
     get now(){ return base === null ? pos : X.ac.currentTime - base; },
+    /* いま笙が鳴らしている和音（音の番号のならび）。切れ目では、その前の和音。鳥の声を合わせるのに使う */
+    waon(){ const t = ((this.now%LOOP) + LOOP)%LOOP; let w = SHO[0]; for (const e of SHO){ if (e.t > t + 1e-6) break; w = e; } return w.m; },
   };
 })();

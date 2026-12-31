@@ -4,7 +4,9 @@
 //   node tools/hakaru.mjs men
 //     同じ平面に重なった、色の違う面を探す。二つの面が前後を取り合って、カメラが動くたびにちらつく。出るのは、見えない向きの物も含む
 //   node tools/hakaru.mjs oto
-//     効果音を一つずつ鳴らして、曲と同じ測り方で大きさを並べる（0.05 秒ごとの大きさの、いちばん大きい所）
+//     効果音と鳥の声を一つずつ鳴らして、曲と同じ測り方で大きさを並べる（0.05 秒ごとの大きさの、いちばん大きい所）
+//   node tools/hakaru.mjs koe [yamagara suzume uso shimaenaga mejiro kagami mankai hinode omairi]
+//     通しで、どの鳥がいつ鳴くかを並べる。声がまだの鳥は、スズメの声を借りて鳴かせる
 //   node tools/hakaru.mjs narabe 出力.jpg 鳥か演目 始 終 刻み [列 7] [横 390] [縦 844] [運勢 中吉]
 //     その秒ごとの絵を一枚に並べる。芝居とカメラは、これで通して見る
 import { createRequire } from 'node:module';
@@ -12,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), NEN = path.basename(root), HI = NEN + '-01-01';
-const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], TORI = ['yamagara', 'suzume', 'uso', 'shimaenaga', 'mejiro'], ENMOKU = ['kagami', 'mankai', 'hinode', 'omairi'];
+const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], TORI = ['yamagara', 'suzume', 'uso', 'shimaenaga', 'mejiro'], ENMOKU = ['kagami', 'mankai', 'hinode', 'omairi'], KOE = fs.readdirSync(path.join(root, 'src/data/koe'));
 async function open(id, {W = 390, H = 844, dpr = 1, un = '中吉', init = null} = {}){       // 鳥なら引く前から、演目なら五羽とも結んだ所から
   const b = await chromium.launch({args}), p = await (await b.newContext({viewport:{width:W, height:H}, deviceScaleFactor:1})).newPage(), err = []; p.on('pageerror', e=>err.push(String(e.stack || e).slice(0, 500))); if (init) await p.addInitScript(init); const e = ENMOKU.includes(id);
   await p.addInitScript(([k, log])=>{ localStorage.setItem(k, JSON.stringify({log, snd:1})); }, ['tori-mikuji-' + NEN, e ? TORI.map((b, i)=>({day:HI, b, un:[1, 3, 5, 4, 2][i], tied:1})) : []]);
@@ -79,11 +81,19 @@ async function men(id){                                    // 三角形を、乗
   return `■ ${id === 'yamagara' ? '枝の前と社の中' : id}　三角形 ${r.n}${err.length ? '　誤り ' + err.join(' / ') : ''}\n` + (r.L.slice(0, 20).map(([k, o])=>`  ${(o.ar*1e4).toFixed(1)} cm²　${k}　（${o.at}）向き（${o.N}）`).join('\n') || '  重なり無し');
 }
 
-async function oto(){                                      // 音は、時計を手で進めたオフラインの環境で鳴らす
-  const {b, p, err} = await open('yamagara', {W:200, H:300, init:()=>{ const O = window.OfflineAudioContext; window.__t = 0; class F extends O { get state(){ return 'running'; } resume(){ return Promise.resolve(); } suspend(){ return Promise.resolve(); } get currentTime(){ return window.__t; } } window.AudioContext = function(){ return window.__ac = new F(2, 44100*118, 44100); }; }});
+// 音は、時計（window.__t）を手で進めたオフラインの環境で鳴らす
+const TOKEI = ()=>{ const O = window.OfflineAudioContext; window.__t = 0; class F extends O { get state(){ return 'running'; } resume(){ return Promise.resolve(); } suspend(){ return Promise.resolve(); } get currentTime(){ return window.__t; } } window.AudioContext = function(){ return window.__ac = new F(2, 44100*132, 44100); }; };
+async function koe(id){
+  const {b, p, err} = await open(id, {W:200, H:430, un:'大吉', init:TOKEI}); await p.waitForFunction(()=>__g.KOE.R.suzume); const r = await p.evaluate(async id=>{ const {g, susumu} = __h, K = g.KOE, L = [], kari = g.IDS.filter(k=>!K.R[k]); for (const k of kari) K.R[k] = K.R.suzume; g.KYOKU.EV.splice(0, g.KYOKU.EV.length, {t:1e6, p:'koto', m:[60], d:.1, v:0}); g.SND.init(); let n = 0, t0 = 0, ima = '';
+    await susumu(id, (t, k, ba)=>{ window.__t = t; if (ba !== ima){ ima = ba; t0 = t; } while (n < K.kiroku.length){ const [i, ie, , l] = K.kiroku[n++]; L.push([ba, t - t0, g.BIRDS[i].name + (ie ? '' : '（連れ）') + (kari.includes(i) ? '＊' : ''), l]); } }, true); return L; }, id); await b.close();
+  const ba = [...new Set(r.map(q=>q[0]))]; return `■ ${id}${err.length ? '　誤り ' + err.join(' / ') : ''}\n` + (ba.map(n=>`  ${n || '一度目 大吉'}　` + r.filter(q=>q[0] === n).map(([, t, b])=>`${t.toFixed(1)} ${b}`).join('　')).join('\n') || '  鳴かない');
+}
+
+async function oto(){
+  const {b, p, err} = await open('yamagara', {W:200, H:300, init:TOKEI}); await p.waitForFunction(n=>Object.keys(__g.KOE.R).length === n, KOE.length);
   const r = await p.evaluate(async ()=>{ const g = __g, S = g.SND, K = g.KYOKU, EV = K.EV.splice(0, K.EV.length, {t:1e6, p:'koto', m:[60], d:.1, v:0}); S.init(); let T0 = 0; const D = 2.6, N = 44100, W = 2205;      // 曲は、譜面を抜いて止めておき、最後にまとめて鳴らす
     const L = [['足 やま', ()=>S.step(1)], ['足 うそ', ()=>S.step(1.17)], ['五円玉 来る', ()=>S.coin(0)], ['五円玉 くわえる', ()=>S.coin(1)], ['賽銭 桟に当たる', ()=>S.kon(0)], ['賽銭 転がる', ()=>S.koro(.8)], ['賽銭 落ちる', ()=>S.ochiru()], ['鈴', ()=>S.suzu(0)], ['返事の鈴', ()=>S.rin()], ['拍手', ()=>S.hakushu(1.1)], ['拍手 小', ()=>S.hakushu(.68)], ['戸 開く', ()=>S.to(1, .5)], ['紙 抜く', ()=>S.kami(0)], ['紙 引く', ()=>S.kami(1)], ['紙 ひらく', ()=>S.kami(2, 1)], ['紙 裏返す', ()=>S.kami(3)], ['紙 結ぶ', ()=>S.kami(4)],
-      ['祝 頭に乗る', ()=>S.fusa(1.17)], ['祝 つぼみ七つ', ()=>{ for (let j = 0; j < 7; j++){ window.__t = T0 + j*.075; S.pop(j, 1 - j*.09); } }], ['祝 風', ()=>S.kaze(4.8)], ['', ()=>{}], ['祝 写真機', ()=>S.kasha()], ['祝 日の出の光', ()=>S.kiri()], ['', ()=>{}], ['祝 見せ場 一', ()=>g.goon(0)], ['祝 見せ場 五', ()=>g.goon(4)], ['祝 山場', ()=>g.yamaon()], ['', ()=>{}]];
+      ['祝 頭に乗る', ()=>S.fusa(1.17)], ['祝 つぼみ七つ', ()=>{ for (let j = 0; j < 7; j++){ window.__t = T0 + j*.075; S.pop(j, 1 - j*.09); } }], ['祝 風', ()=>S.kaze(4.8)], ['', ()=>{}], ['祝 写真機', ()=>S.kasha()], ['祝 日の出の光', ()=>S.kiri()], ['', ()=>{}], ['祝 見せ場 一', ()=>g.goon(0)], ['祝 見せ場 五', ()=>g.goon(4)], ['祝 山場', ()=>g.yamaon()], ['', ()=>{}], ...Object.keys(g.KOE.R).map(k=>['声 ' + g.BIRDS[k].name, ()=>g.HOME[k].naku()])];
     L.forEach(([, f], i)=>{ window.__t = T0 = .2 + i*D; f(); }); const T1 = window.__t = .2 + L.length*D + 2, x = K.tsunagu(S.ac, S.bus); for (const e of EV) if (e.t < 38) K.hiku(x, e, T1 + e.t); const buf = await window.__ac.startRendering(), a = buf.getChannelData(0), c = buf.getChannelData(1), dB = v=>10*Math.log10(v + 1e-12);
     const mado = (s, e)=>{ const v = []; for (let k = s; k < e - W; k += W/3 | 0){ let n = 0; for (let q = k; q < k + W; q++) n += (a[q]*a[q] + c[q]*c[q])/2; v.push(n/W); } return v.sort((x, y)=>y - x).map(dB); }, m = mado(Math.floor((T1 + 1)*N), Math.floor((T1 + 38)*N));
     return {kyoku:[m[0], m[m.length*.1 | 0], m[m.length >> 1]], L:L.map(([n], i)=>{ const s = Math.floor((.2 + i*D)*N); return [n, mado(s, s + Math.floor((D - .1)*N))[0]]; }).filter(q=>q[0])}; }); await b.close();
@@ -98,7 +108,8 @@ async function narabe(out, id, a, z, d, N = 7, W = 390, H = 844, un = '中吉'){
 
 const [nani, ...q] = process.argv.slice(2), ALL = [...TORI, ...ENMOKU], mittu = (l, f)=>Promise.all([0, 1, 2].map(async ()=>{ while (l.length) console.log(await f(l.shift())); }));      // 三つ同時に
 if (nani === 'oto') await oto();
+else if (nani === 'koe'){ const L = q.filter(n=>ALL.includes(n)); await mittu(L.length ? L : [...ALL], koe); }
 else if (nani === 'men') await mittu(['yamagara', ...ENMOKU], men);
 else if (nani === 'narabe' && q.length >= 5 && ALL.includes(q[1])) await narabe(...q);
 else if (nani === 'kasanari'){ const L = q.filter(n=>ALL.includes(n)); await mittu(L.length ? L : [...ALL], kasanari); }
-else console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 10).join('\n'));
+else console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 12).join('\n'));

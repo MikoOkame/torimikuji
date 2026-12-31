@@ -36,6 +36,8 @@ const haku = (mae = 0)=>{ const t = KYOKU.now; return CLK.speed !== 1 || !SAVE.s
 const GOON = [[[62, 74], 84, 70], [[67, 79], 86, 72], [[69, 81], 88, 74], [[74, 86], 94, 78], [[79, 91], 100, 84]], goon = i=>KYOKU.naru([['koto', GOON[i][0], 0, 1.3, GOON[i][1]], ['tsuzumi', 60, 0, .3, GOON[i][2]]]);
 // 山場の音：太鼓と神楽鈴、箏のかき上げ
 const YAMAON = [[62, 60], [67, 64], [69, 68], [74, 74], [79, 80], [81, 88], [86, 98]], yamaon = ()=>{ KYOKU.naru([['taiko', 48, 0, .5, 104], ['suzu', 84, 0, .6, 74], ...YAMAON.map(([m, v], i)=>['koto', m, i*KYOKU.STEP/2, 1.6, v])]); SND.rin(); };
+// 山場のあとに、声のある鳥が順に鳴く。ずらす秒は手で決めてある
+const UTAU = {yamagara:.55, suzume:.87, mejiro:1.25, uso:1.70, shimaenaga:2.15}, utau = ()=>{ for (const b of goha()) wait(UTAU[b.id]).then(()=>b.naku(.8)); };
 
 /* ---- 前ぶれ：太鼓が一つ鳴って顔を上げ、枝から飛び立つ。幕が閉まるまで ---- */
 const SOTO = {suzume:[[-.75, 1.25, 1.7], [-1.5, 1.9, 2.5]], yamagara:[[.05, 1.15, 1.75], [.25, 2.3, 3.2]], uso:[[.80, 1.35, 1.6], [1.5, 1.9, 2.4]], mejiro:[[-.45, 1.75, 1.3], [-1.0, 2.6, 2.2]], shimaenaga:[[.45, 1.80, 1.3], [1.0, 2.7, 2.2]]}, SAKI = {suzume:0, yamagara:.10, uso:.16, mejiro:.06, shimaenaga:.24};
