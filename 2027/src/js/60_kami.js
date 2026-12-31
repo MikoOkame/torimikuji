@@ -55,9 +55,9 @@ function drawKuji(cv, id, un, day, {mae = false, naoshi = null} = {}){
   if (naoshi !== null && naoshi !== un){ const nm = UN[naoshi].name, n = [...nm].length, hh = n > 1 ? 196 : nm === '凶' ? 118 : 150, tx = W - 152, ty = by + 30; koji(x, nm, tx, ty + hh/2, 134, hh, '#f3b492', SHU2); x.strokeStyle = '#fff6e4'; x.lineWidth = 6; for (const d of [-8, 8]){ x.beginPath(); x.moveTo(tx + d, ty - 14); x.lineTo(tx + d, ty + hh + 14); x.stroke(); }
     x.fillStyle = '#fbf0dc'; x.beginPath(); x.arc(156, P1 - 122, 66, 0, TAU); x.fill(); x.strokeStyle = SHU; x.lineWidth = 5; x.beginPath(); x.arc(156, P1 - 122, 56, 0, TAU); x.stroke(); ashiato(x, 156, P1 - 120, 37, SHU, -.25); }
   /* 中：鳥の一言 */
-  const line = mae ? b.line['まえ'] : b.line[UN[naoshi === null ? un : naoshi].name], cols = oru(line, 9), Y = 1492, voices = b.koe > 1;   // 何羽かで話す時は、声ごとに一段ずつ下げる
-  const len = c=>[...c].length - ('。、'.includes(c[c.length - 1]) ? .55 : 0), room = Y - 62 - P1 - 56, step = voices ? .62 : 0, need = Math.max(...cols.map((c, i)=>len(c)*1.1 + i*step)), fs = Math.min(76, room/need), pitch = fs*1.56, x0 = 742 + (cols.length - 1)*pitch/2, top = P1 + 56 + (room - need*fs)*.36;
-  cols.forEach((c, i)=>tate(x, c, x0 - i*pitch, top + i*step*fs, fs, {gap:1.1}));
+  const line = mae ? b.line['まえ'] : b.line[UN[naoshi === null ? un : naoshi].name], dare = [], cols = line.split('／').flatMap((s, i)=>s.split('｜').flatMap(p=>oru(p, 9)).map(c=>{ dare.push(i); return c; })), Y = 1492, voices = b.koe > 1;   // 何羽かで話す時は、声ごとに一段ずつ下げる（dare：その行を話すのが何羽目か）
+  const len = c=>[...c].length - ('。、'.includes(c[c.length - 1]) ? .55 : 0), room = Y - 62 - P1 - 56, step = voices ? .62 : 0, need = Math.max(...cols.map((c, i)=>len(c)*1.1 + dare[i]*step)), fs = Math.min(76, room/need), pitch = fs*1.56, x0 = 742 + (cols.length - 1)*pitch/2, top = P1 + 56 + (room - need*fs)*.36;
+  cols.forEach((c, i)=>tate(x, c, x0 - i*pitch, top + dare[i]*step*fs, fs, {gap:1.1}));
   kaoSuru(x, u.name, 330, Y - 62);                        // 鳥は左下、言葉は右。鳥が話しているように見せる
   /* 下：願事・待人・失物 */
   x.fillStyle = SHU; x.fillRect(P0, Y - 32, W - P0*2, 2);

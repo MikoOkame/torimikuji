@@ -8,6 +8,6 @@ export function chars(root){
   for (let i = 0x30a1; i <= 0x30fc; i++) set.add(String.fromCharCode(i));
   add('、。「」『』（）・…―ー〜？！／〇一二三四五六七八九十百元年月日第番令和©　');
   const d = path.join(root, 'src'), fumi = JSON.parse(fs.readFileSync(path.join(d, 'data/fumi.json'), 'utf8')); delete fumi['読み方'];
-  add(JSON.stringify(fumi)); for (const w of Object.values(JSON.parse(fs.readFileSync(path.join(d, 'data/wears.json'), 'utf8')).wears)) add(w.name);
+  add(JSON.stringify(fumi).replaceAll('｜', '')); for (const w of Object.values(JSON.parse(fs.readFileSync(path.join(d, 'data/wears.json'), 'utf8')).wears)) add(w.name);
   return [...set].sort().join('');
 }
