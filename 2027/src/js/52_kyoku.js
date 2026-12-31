@@ -36,15 +36,16 @@ const KYOKU = (()=>{
     let e = 0; const E = Math.round(N*.25); for (let i = 0; i < n; i++){ const t = i/N, k = i < 260 ? C((r()*2 - 1)*Math.exp(-t/.0013))*.9 : 0; let v = out[i]; v = v*.62 + R[0](v) + R[1](v) + R[2](v); v = (v + k)*Math.min(1, i/14); if (n - i < 1600) v *= (n - i)/1600; out[i] = v; if (i < E) e += v*v; }
     const s = .125/Math.sqrt(e/E); for (let i = 0; i < n; i++) out[i] *= s; NAMI.set(m, out); return out;
   }
+  const mu = ac=>{ const g = ac.createGain(); g.gain.value = 0; return g; };      // 0 から始める音量。1 のまま始めると、出だしの一標本だけ素通しになる
   function koto(x, t, m, d, v, up, bus, dark = 1){
-    const {ac} = x; if (!x.buf.has(m)){ const w = tsuma(m), b = ac.createBuffer(1, w.length, RATE); b.getChannelData(0).set(w); x.buf.set(m, b); } const s = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = ac.createGain(), off = t + d + .34; s.buffer = x.buf.get(m); lp.type = 'lowpass'; lp.Q.value = .4; lp.frequency.value = (900 + 9800*v*v)*dark;
+    const {ac} = x; if (!x.buf.has(m)){ const w = tsuma(m), b = ac.createBuffer(1, w.length, RATE); b.getChannelData(0).set(w); x.buf.set(m, b); } const s = ac.createBufferSource(), lp = ac.createBiquadFilter(), g = mu(ac), off = t + d + .34; s.buffer = x.buf.get(m); lp.type = 'lowpass'; lp.Q.value = .4; lp.frequency.value = (900 + 9800*v*v)*dark;
     g.gain.setValueAtTime(Math.pow(v, 1.35)*Math.sqrt(takai(hz(m))), t); g.gain.setTargetAtTime(0, off, .20); if (up){ const r = Math.pow(2, -2/12); s.playbackRate.setValueAtTime(r, t); s.playbackRate.setValueAtTime(r, t + .045); s.playbackRate.exponentialRampToValueAtTime(1, t + .125); }   // 押し手：弾いてから、左手で弦を押して一音上げる
     s.connect(lp); lp.connect(g); g.connect(bus); s.start(t); s.stop(off + 1.3); katazuke(s, [s, lp, g]);
   }
 
   /* ---- 笛：息の混じった柔らかい音。長い音は、あとから揺れる ---- */
   function fue(x, t, m, d, v, up, bus){
-    const {ac} = x, f = hz(m), p = Math.pow(v, 1.5)*.36*takai(f), o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(), n = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = ac.createGain(), end = t + d, all = [o, g, lp, n, bp, ng];
+    const {ac} = x, f = hz(m), p = Math.pow(v, 1.5)*.36*takai(f), o = ac.createOscillator(), g = mu(ac), lp = ac.createBiquadFilter(), n = ac.createBufferSource(), bp = ac.createBiquadFilter(), ng = mu(ac), end = t + d, all = [o, g, lp, n, bp, ng];
     o.setPeriodicWave(x.nFue); o.frequency.setValueAtTime(f*Math.pow(2, -(up ? 170 : 38)/1200), t); o.frequency.exponentialRampToValueAtTime(f, t + (up ? .13 : .055)); lp.type = 'lowpass'; lp.frequency.value = 1500 + 2600*v; lp.Q.value = .3;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p*.82, t + .035); g.gain.linearRampToValueAtTime(p, t + Math.min(.13, d*.6)); g.gain.setTargetAtTime(p*.70, t + Math.min(.15, d*.7), Math.max(.35, d*.55)); g.gain.setTargetAtTime(0, end, .035);
     n.buffer = x.iki; n.loop = true; bp.type = 'bandpass'; bp.frequency.value = f*1.5; bp.Q.value = .8; ng.gain.setValueAtTime(.42, t); ng.gain.setTargetAtTime(.10, t + .03, .05); n.connect(bp); bp.connect(ng); ng.connect(g);
@@ -54,15 +55,15 @@ const KYOKU = (()=>{
 
   /* ---- 笙：竹の管の重なり。頭から聞こえて、息でふくらみ、引いていく ---- */
   function sho(x, t, m, d, v, up, bus){
-    const {ac} = x, f = hz(m), p = v*.115*takai(f*1.6), g = ac.createGain(), lp = ac.createBiquadFilter(), hp = ac.createBiquadFilter(), end = t + d, all = [g, lp, hp]; lp.type = 'lowpass'; lp.frequency.value = 2100; lp.Q.value = .3; hp.type = 'highpass'; hp.frequency.value = 150; hp.Q.value = .7;
+    const {ac} = x, f = hz(m), p = v*.115*takai(f*1.6), g = mu(ac), lp = ac.createBiquadFilter(), hp = ac.createBiquadFilter(), end = t + d, all = [g, lp, hp]; lp.type = 'lowpass'; lp.frequency.value = 2100; lp.Q.value = .3; hp.type = 'highpass'; hp.frequency.value = 150; hp.Q.value = .7;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p*.55, t + .06); g.gain.linearRampToValueAtTime(p, t + d*.42); g.gain.linearRampToValueAtTime(p*.58, end); g.gain.setTargetAtTime(0, end, .12); let one = null;
     for (const [c, a] of [[-5, -.6], [0, 0], [5, .6]]){ const o = ac.createOscillator(), n = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); o.setPeriodicWave(x.nSho); o.frequency.value = f*Math.pow(2, c/1200); if (n.pan) n.pan.value = a; o.connect(n); n.connect(lp); o.start(t); o.stop(end + .65); all.push(o, n); one = one || o; }
     lp.connect(hp); hp.connect(g); g.connect(bus); katazuke(one, all);
   }
 
   /* ---- 打ち物 ---- */
-  const tataku = (x, t, bus, f0, f1, glide, tau, p, type = 'sine')=>{ const {ac} = x, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + glide); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p, t + .002); g.gain.setTargetAtTime(0, t + .004, tau); o.connect(g); g.connect(bus); o.start(t); o.stop(t + tau*7 + .03); katazuke(o, [o, g]); };
-  const hajiku = (x, t, bus, fc, Q, tau, p)=>{ const {ac} = x, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = x.iki; b.type = 'bandpass'; b.frequency.value = fc; b.Q.value = Q; g.gain.setValueAtTime(p, t); g.gain.setTargetAtTime(0, t + .002, tau); s.connect(b); b.connect(g); g.connect(bus); s.start(t, (fc*.0007)%1.4); s.stop(t + tau*7 + .02); katazuke(s, [s, b, g]); };
+  const tataku = (x, t, bus, f0, f1, glide, tau, p, type = 'sine')=>{ const {ac} = x, o = ac.createOscillator(), g = mu(ac); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + glide); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p, t + .002); g.gain.setTargetAtTime(0, t + .004, tau); o.connect(g); g.connect(bus); o.start(t); o.stop(t + tau*7 + .03); katazuke(o, [o, g]); };
+  const hajiku = (x, t, bus, fc, Q, tau, p)=>{ const {ac} = x, s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = mu(ac); s.buffer = x.iki; b.type = 'bandpass'; b.frequency.value = fc; b.Q.value = Q; g.gain.setValueAtTime(p, t); g.gain.setTargetAtTime(0, t + .002, tau); s.connect(b); b.connect(g); g.connect(bus); s.start(t, (fc*.0007)%1.4); s.stop(t + tau*7 + .02); katazuke(s, [s, b, g]); };
   const tsuzumi = (x, t, m, d, v, up, bus)=>{ const p = Math.pow(v, 1.4); if (m === 60){ tataku(x, t, bus, 231, 293.7, .10, .115, p*.62); tataku(x, t, bus, 380, 462, .09, .050, p*.20); hajiku(x, t, bus, 1500, .8, .006, p*.40); } else { tataku(x, t, bus, 640, 600, .03, .026, p*.34); tataku(x, t, bus, 1010, 960, .03, .016, p*.15); hajiku(x, t, bus, 2600, .9, .005, p*.36); } };   // ポン：調べ緒を握って、音が上がる
   const taiko = (x, t, m, d, v, up, bus)=>{ const p = Math.pow(v, 1.4); tataku(x, t, bus, 118, 74, .07, .20, p*.95); tataku(x, t, bus, 206, 150, .05, .070, p*.30); hajiku(x, t, bus, 420, .7, .012, p*.42); };
   const suzu = (x, t, m, d, v, up, bus)=>{ const p = Math.pow(v, 1.4)*.17; for (const [dt, k] of [[0, 1], [.052, .55], [.101, .75], [.158, .42], [.224, .30]]) for (const [f, a] of [[3520, .8], [4310, 1], [5270, .8], [6590, .55]]) tataku(x, t + dt, bus, f, f*.998, .02, .055 + .02*a, p*k*a); };

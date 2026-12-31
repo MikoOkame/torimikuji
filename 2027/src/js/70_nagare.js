@@ -68,8 +68,8 @@ function prepare(c){
 }
 async function hiraku(c){
   kuji.kakusu(false); UI.onoff(false);                                        // くじの角に重なるので、開いている間は引っこめる
-  const {cam, ga} = kekkaShot(c); camGo(cam, 1.15); const a = {x:GA.x, y:GA.y, h:GA.h, f:kuji.fold, r:GA.rate}; if (ga.rate){ GA.rate = (CAM.d + OKU)/CAM.d; a.r = GA.rate; } let n = 0;
-  await tween(1.05, (k, t)=>{ GA.x = lerp(a.x, ga.x, k); GA.y = lerp(a.y, ga.y, k); GA.h = lerp(a.h, ga.h, k); if (ga.rate) GA.rate = lerp(a.r, ga.rate, k); const q = sstep(.05, .92, t), m = Math.floor(q*6.99); if (m > n){ n = m; SND.kami(2, m); } kuji.set(a.f*(1 - q)); if (!(c.naosu && c.again)) kuji.flip = Math.PI*(1 - sstep(.04, .46, t)); });
+  const {cam, ga} = kekkaShot(c); camGo(cam, 1.15); const a = {x:GA.x, y:GA.y, h:GA.h, f:kuji.fold, r:GA.rate}; if (ga.rate){ GA.rate = (CAM.d + OKU)/CAM.d; a.r = GA.rate; } SND.hiraku(1.05/CLK.speed);
+  await tween(1.05, (k, t)=>{ GA.x = lerp(a.x, ga.x, k); GA.y = lerp(a.y, ga.y, k); GA.h = lerp(a.h, ga.h, k); if (ga.rate) GA.rate = lerp(a.r, ga.rate, k); const q = sstep(.05, .92, t); kuji.set(a.f*(1 - q)); if (!(c.naosu && c.again)) kuji.flip = Math.PI*(1 - sstep(.04, .46, t)); });
   if (c.naosu && !c.again){ uragaki(c); await naosu(c); }
   yorokobu(c, c.id === 'uso' ? DAIKICHI : c.un); await wait(.7); if (NOW === c) UI.acts(true, c);
 }

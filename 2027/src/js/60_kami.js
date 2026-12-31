@@ -38,7 +38,7 @@ function drawKuji(cv, id, un, day, {mae = false, naoshi = null} = {}){
   const cx = W/2; daiji(x, u.name, cx, P0 + 14, P1 - 14, un > 0 && !blue ? SHU : on);
   tate(x, `第${kanji(banme(id, naoshi === null ? un : naoshi))}番`, W - 152, P0 + 40, 50, {color:sub}); tate(x, `（${b.shu}）`, 152, tate(x, b.name, 152, P0 + 40, 50, {color:sub}) - 4, 40, {color:sub, gap:1.04});       // 名前と、鳥の種類（N、2026-12-31。木の札は名前だけ）
   /* ウソの訂正：元の運勢を二重線で消し、足跡の訂正印 */
-  if (naoshi !== null && naoshi !== un){ const nm = UN[naoshi].name, s = 116, n = [...nm].length, tx = W - 156, ty = P1 - 62 - n*s*1.02; tate(x, nm, tx, ty, s, {gap:1.02, color:'#f3b492', weight:800}); x.strokeStyle = '#fff6e4'; x.lineWidth = 6; for (const d of [17, 33]){ x.beginPath(); x.moveTo(tx + d + 3, ty - 12); x.lineTo(tx + d - 3, ty + n*s*1.02 + 16); x.stroke(); }
+  if (naoshi !== null && naoshi !== un){ const nm = UN[naoshi].name, s = 116, n = [...nm].length, tx = W - 156, ty = P1 - 62 - n*s*1.02; tate(x, nm, tx, ty, s, {gap:1.02, color:'#f3b492', weight:800}); x.strokeStyle = '#fff6e4'; x.lineWidth = 6; for (const d of [-8, 8]){ x.beginPath(); x.moveTo(tx + d, ty - 14); x.lineTo(tx + d, ty + n*s*1.02 + 14); x.stroke(); }
     x.fillStyle = '#fbf0dc'; x.beginPath(); x.arc(156, P1 - 122, 66, 0, TAU); x.fill(); x.strokeStyle = SHU; x.lineWidth = 5; x.beginPath(); x.arc(156, P1 - 122, 56, 0, TAU); x.stroke(); ashiato(x, 156, P1 - 120, 37, SHU, -.25); }
   /* 中：鳥の一言 */
   const line = mae ? b.line['まえ'] : b.line[UN[naoshi === null ? un : naoshi].name], cols = oru(line, 9), Y = 1492, voices = b.koe > 1;   // 何羽かで話す時は、声ごとに一段ずつ下げる
