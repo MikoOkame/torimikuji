@@ -2,7 +2,7 @@
    五羽・運勢・使う動き
    ===================================================================== */
 // モデルから残す動き（build.mjs がこの一覧を読んで、ほかを外す）
-const CLIPS = ['idle', 'hop', 'hop_big', 'flying', 'landing', 'hover', 'peck', 'peer', 'sit', 'sing', 'sing_hop', 'stretch', 'preen', 'alert', 'walk', 'struggle'];
+const CLIPS = ['idle', 'hop', 'hop_big', 'flying', 'landing', 'hover', 'peck', 'peer', 'sit', 'sing', 'sing_hop', 'stretch', 'preen', 'alert', 'walk'];            // struggle は鷹に捕まった時の動きなので使わない（N、2026-12-31）
 
 // 番号の順。kari：皮が届くまで、羽結びのそらの皮にかける色
 const BIRDS = {

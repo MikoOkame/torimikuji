@@ -59,9 +59,9 @@ function sheet(prof, w, th, {n = 10, up = ()=>0, rag = 0} = {}){
   return polys(f);
 }
 // 曲線に沿った、先細りの管。r(t) は太さ、sq はつぶし（雪の帯）
-function tube(curve, r, {n = 24, k = 7, sq = 1, lift = 0, cap = true, wob = 0} = {}){
+function tube(curve, r, {n = 24, k = 7, sq = 1, lift = 0, cap = true, wob = 0, nobi = 0} = {}){
   const pos = [], idx = [], fr = curve.computeFrenetFrames(n, false), up = v3(0, 1, 0), a = v3(), b = v3(), o = v3();
-  for (let i = 0; i <= n; i++){ const t = i/n, p = curve.getPointAt(t), T = fr.tangents[i]; a.crossVectors(up, T); if (a.lengthSq() < 1e-5) a.set(1, 0, 0); a.normalize(); b.crossVectors(T, a).normalize(); const R = r(t)*(1 + (wob ? (hash(i*13 + 5) - .5)*wob : 0));
+  for (let i = 0; i <= n; i++){ const t = i/n, p = curve.getPointAt(t), T = fr.tangents[i]; if (nobi && (i === 0 || i === n)) p.addScaledVector(T, i ? nobi : -nobi); a.crossVectors(up, T); if (a.lengthSq() < 1e-5) a.set(1, 0, 0); a.normalize(); b.crossVectors(T, a).normalize(); const R = r(t)*(1 + (wob ? (hash(i*13 + 5) - .5)*wob : 0));
     for (let j = 0; j < k; j++){ const h = j/k*TAU; o.copy(p).addScaledVector(a, Math.cos(h)*R).addScaledVector(b, Math.sin(h)*R*sq).addScaledVector(b, lift*R); pos.push(o.x, o.y, o.z); } }
   for (let i = 0; i < n; i++) for (let j = 0; j < k; j++){ const p = i*k + j, q = i*k + (j + 1)%k; idx.push(p, q, p + k, q, q + k, p + k); }
   if (cap) for (const i of [0, n]) for (let j = 1; j < k - 1; j++) i ? idx.push(i*k, i*k + j, i*k + j + 1) : idx.push(0, j + 1, j);

@@ -62,7 +62,9 @@ const KEYDIR = v3(-1.5, 2.5, 2.3).normalize();
 key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0006; key.shadow.normalBias = .008; key.shadow.radius = 3;
 Object.assign(key.shadow.camera, {left:-2.6, right:2.6, top:2.6, bottom:-2.6, near:.5, far:14}); key.shadow.camera.updateProjectionMatrix();
 const rim = new THREE.DirectionalLight(0xffa978, 1.9); rim.position.set(1.6, 1.5, -4); scene.add(rim);
-function aimKey(p){ key.target.position.copy(p); key.position.copy(p).addScaledVector(KEYDIR, 7); }
+// 影の地図は、一目盛りずつ動かす。なめらかに追わせると、カメラが動く間じゅう、影の縁が細かくちらつく
+const KEYR = v3(0, 1, 0).cross(KEYDIR).normalize(), KEYU = KEYDIR.clone().cross(KEYR), KEYT = 5.2/2048;
+function aimKey(p){ const r = Math.round(p.dot(KEYR)/KEYT)*KEYT, u = Math.round(p.dot(KEYU)/KEYT)*KEYT; key.target.position.copy(KEYDIR).multiplyScalar(p.dot(KEYDIR)).addScaledVector(KEYR, r).addScaledVector(KEYU, u); key.position.copy(key.target.position).addScaledVector(KEYDIR, 7); }
 
 /* ---- 空：明け方のぼかし・朝日・富士・遠い山。向きだけで決まるので、カメラが回っても動かない ---- */
 const SUN = {az:-.040, el:.2335};                          // ラジアン。奥（-z）が 0、右が＋

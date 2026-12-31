@@ -18,6 +18,8 @@ const have = new Set(rd('assets/font/chars.txt').toString('utf8')), lack = [...c
 if (lack.length) throw new Error('書体に無い字がある：' + lack.join('') + '　先に node omikuji/tools/font.mjs');
 
 const jsDir = path.join(src, 'js');
+// 行の途中の // のあとに命令が残っていないか（行をつなぐ直しで、続きの命令が注記に飲まれ、黙って動かなくなったことがある）
+for (const f of fs.readdirSync(jsDir).filter(f=>f.endsWith('.js'))) fs.readFileSync(path.join(jsDir, f), 'utf8').split('\n').forEach((l, i)=>{ const m = l.match(/(?<![:'"\\])\/\/(.*)$/); if (m && /(await \w|const \w+ =|\);|;\s*\})/.test(m[1])) throw new Error(`${f} の ${i + 1} 行目：注記の中に命令がある「${m[1].trim().slice(0, 60)}」`); });
 const js = fs.readdirSync(jsDir).filter(f=>f.endsWith('.js')).sort().map(f=>`/* ======== ${f} ======== */\n` + fs.readFileSync(path.join(jsDir, f), 'utf8')).join('\n');
 try { new vm.Script(js, {filename:'js'}); }                                            // 文法だけ先に確かめて、どのファイルの何行目かを言う
 catch (e){ const n = +((e.stack.match(/^js:(\d+)/) || [])[1] || 0), head = js.split('\n').slice(0, n), at = head.map(l=>/^\/\* ======== (\S+) ======== \*\/$/.test(l)).lastIndexOf(true); throw new Error(`文法の誤り：${e.message}（${at < 0 ? '場所は不明' : head[at].split(' ')[2] + ' の ' + (n - at - 1) + ' 行目'}）`); }

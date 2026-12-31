@@ -11,7 +11,19 @@ async function loadBirds(){
   IDS.forEach((id, i)=>{ SKIN[id] = new THREE.MeshLambertMaterial(skins[i] ? {map:tex(skins[i])} : {map:kt, color:BIRDS[id].kari}); });
 }
 // モデルの中の点（組み立てた時の姿勢での場所）を、骨にくっつける
-const BEAK = v3(0, .1965, .110), TAILTIP = {1:v3(0, .055, -.244), 4:v3(0, .006, -.373)};
+const BEAK = v3(0, .1912, .1109), TAILTIP = {1:v3(0, .055, -.244), 4:v3(0, .006, -.373)};
+const KUCHI = v3(0, .1888, .0990);                        // くちばしの下の面。口は開かないので、紙と硬貨は縁をここに当てて下げる。くちばしは縁の上に出るだけで、突き抜けない
+/* 胸と腹の前側の点を、着ている体のメッシュから拾う（下げた物は、ここから奥へ入れない）。骨ごとに分けて、骨の中の場所で持つ */
+const MUNE = {};
+function munePts(id, mesh){
+  if (MUNE[id]) return MUNE[id]; const G = mesh.geometry.attributes, sk = mesh.skeleton, by = new Map(), seen = new Set(), p = v3();
+  for (let i = 0; i < G.position.count; i++){ p.fromBufferAttribute(G.position, i); if (p.z < .012 || p.y < .040 || p.y > .186 || Math.abs(p.x) > .085) continue; let k = 0, w = -1; for (let q = 0; q < 4; q++){ const v = G.skinWeight.getComponent(i, q); if (v > w){ w = v; k = G.skinIndex.getComponent(i, q); } } const n = sk.bones[k].name; if (n !== 'spine' && n !== 'neck' && n !== 'root') continue;
+    const h = p.toArray().map(v=>Math.round(v*400)).join(); if (seen.has(h)) continue; seen.add(h); if (!by.has(k)) by.set(k, []); by.get(k).push(p.clone().applyMatrix4(sk.boneInverses[k])); }
+  return MUNE[id] = [...by];
+}
+const TAMA = [['spine', 0, .112, -.002, .087], ['spine', 0, .100, -.045, .070], ['head', 0, .207, .018, .062], ['head', 0, .193, .094, .013, 1], ...['L', 'R'].flatMap((k, i)=>[['wing_' + k + '_3', .100, .118, -.066, .026], ['wing_' + k + '_3', .180, .117, -.074, .024], ['wing_' + k + '_3', .262, .116, -.084, .020]].map(q=>i ? [q[0], -q[1], ...q.slice(2)] : q))];     // 鈴緒が当たる丸 [骨, 左右, 高さ, 前後, 半径, くちばしか]
+const SIPPO = [['tail', 0, .088, -.150, .034], ['tail', 0, .068, -.205, .034]], SIPPO4 = [['tail', 0, .083, -.160, .028], ['tail', 0, .058, -.225, .028], ['tail', 0, .035, -.290, .028], ['tail', 0, .014, -.345, .026]];      // 尾
+const HANE = v3(.310, .115, -.090);                       // 左の翼の先
 function pin(bone, skel, p){ const o = new THREE.Object3D(), inv = skel.boneInverses[skel.bones.indexOf(bone)]; new M4().multiplyMatrices(inv, new M4().makeTranslation(p.x, p.y, p.z)).decompose(o.position, o.quaternion, o.scale); bone.add(o); return o; }
 
 const _q = new QT(), _q2 = new QT(), _p = v3(), _r = v3();
@@ -21,10 +33,12 @@ class Bird {
     this.m.traverse(o=>{ if (o.isSkinnedMesh){ o.castShadow = !o.userData.eye; o.receiveShadow = false; } });
     const sk = this.m.userData.v2.bird.skeleton, bone = n=>sk.bones.find(q=>q.name === n); this.neck = bone('neck'); this.head = bone('head'); this.tail = bone('tail');
     this.tip = pin(this.head, sk, BEAK); this.tt = pin(this.tail, sk, TAILTIP[b.wears.body] || TAILTIP[1]); this.long = b.wears.body === 4;
-    this.mix = new THREE.AnimationMixer(this.m); this.acts = new Set(); this.blend = new Map(); this.yaw = 0; this.look = {p:0, y:0, r:0, tp:0, ty:0, tr:0, k:7}; this.eye = null; this.lift = 8; this.floor = 0; this.air = false; this.rate = 1; this.nextIdle = 2 + hash(b.i*3 + 1)*4; this.free = false; this.rest = [this.neck, this.tail].map(o=>[o, o.quaternion.clone()]); this.play('idle', {fade:0});
+    this.kuchi = pin(this.head, sk, KUCHI); this.mune = munePts(id, this.m.userData.v2.bird).map(([k, p])=>[sk.bones[k], p]); this.tama = [...TAMA, ...(b.wears.body === 4 ? SIPPO4 : SIPPO)].map(([n, x, y, z, r, k])=>[pin(bone(n), sk, v3(x, y, z)), r, k]);
+    this.hane = ['L', 'R'].map((k, i)=>{ const f = bone(`wing_${k}_2`), h = bone(`wing_${k}_3`); return [f, h, pin(h, sk, v3(HANE.x*(i ? -1 : 1), HANE.y, HANE.z))]; }); this.te = [0, 1].map(()=>({k:0, p:[0, 0, 0, 0]})); this.mite = null;
+    this.mix = new THREE.AnimationMixer(this.m); this.acts = new Set(); this.blend = new Map(); this.yaw = 0; this.look = {p:0, y:0, r:0, tp:0, ty:0, tr:0, k:7}; this.eye = null; this.lift = 8; this.floor = 0; this.air = false; this.rate = 1; this.nextIdle = 2 + hash(b.i*3 + 1)*4; this.free = false; this.rest = [this.neck, this.tail, ...this.hane.flatMap(h=>[h[0], h[1]])].map(o=>[o, o.quaternion.clone()]); this.play('idle', {fade:0});
     this.mix.setTime(hash(b.i + 4)*1.9); this.yomu();
   }
-  // 首と尾の「足す前の値」を、いまの骨から読み直す。mix.setTime・stopAllAction で姿勢を飛ばした時は、必ず呼ぶ
+  // 首・尾・翼の「足す前の値」を、いまの骨から読み直す。mix.setTime・stopAllAction で姿勢を飛ばした時は、必ず呼ぶ
   yomu(){ for (const [o, q] of this.rest) q.copy(o.quaternion); }
   /* 動きの切り替え：今の混ざり具合から混ぜ始める（gamedev-notes の threejs_animation_blending.md） */
   play(name, {loop = true, fade = .18, speed = 1} = {}){
@@ -37,8 +51,10 @@ class Bird {
   async once(name, {sec = CLIP[name].duration, fade = .10, then = 'idle', part = 1} = {}){ this.play(name, {loop:false, fade, speed:CLIP[name].duration/sec}); await wait(sec*part); if (then) this.play(then, {fade:.20}); }
   tick(dt){
     for (const [o, f] of this.blend){ f.t += dt; const k = f.t >= f.dur ? 1 : sstep(0, 1, f.t/f.dur); o.setEffectiveWeight(f.from + (f.to - f.from)*k); if (k >= 1){ this.blend.delete(o); if (f.to === 0){ o.stop(); this.acts.delete(o); } } }
-    // ミキサーは、値の変わらない骨を書き戻さない。首と尾は、足す前の値に戻してから進める（でないと、足した分が毎フレーム積もる）
+    // ミキサーは、値の変わらない骨を書き戻さない。首・尾・翼は、足す前の値に戻してから進める（でないと、足した分が毎フレーム積もる）
     for (const [o, q] of this.rest) o.quaternion.copy(q); this.mix.update(dt*this.rate); for (const [o, q] of this.rest) q.copy(o.quaternion); this.g.rotation.y = this.yaw; this.g.updateMatrixWorld(true);
+    for (let i = 0; i < 2; i++) if (this.te[i].k > .002) this.tsubasa(i);
+    if (this.mite){ const w = this.mite(); if (w) this.watch(w, this.look.k); }
     /* 首：世界の向きで足す（p 上向き＋、y 左右、r かしげ） */
     const L = this.look, e = 1 - Math.exp(-L.k*dt); L.p += (L.tp - L.p)*e; L.y += (L.ty - L.y)*e; L.r += (L.tr - L.r)*e;
     if (Math.abs(L.p) + Math.abs(L.y) + Math.abs(L.r) > .002) this.twist(this.neck, _q2.setFromEuler(new THREE.Euler(-L.p, this.yaw + L.y, L.r, 'YXZ')).multiply(_q.setFromAxisAngle(_r.set(0, 1, 0), -this.yaw)));
@@ -50,9 +66,17 @@ class Bird {
   }
   twist(bone, dq){ const pq = bone.parent.getWorldQuaternion(new QT()); bone.quaternion.premultiply(pq.clone().invert().multiply(dq).multiply(pq)); bone.updateMatrixWorld(true); }
   bend(a){ this.twist(this.tail, _q.setFromAxisAngle(_r.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)), a)); }
+  /* 翼を前へ回す（拍手など）。i 0 が左、1 が右。te.k は混ぜ具合、te.p は [前腕の向き, 手の向き, 前腕の上げ, 手の上げ]（度。0 が前、＋が外、180 が後ろ）。いつも外側を通って回る */
+  tsubasa(i){
+    const {k, p} = this.te[i], s = i ? -1 : 1, [f, h, e] = this.hane[i], A = v3(), B = v3();
+    const aim = (bone, to, head, up)=>{ const dir = ()=>to.getWorldPosition(B).sub(bone.getWorldPosition(A)).normalize(); let d = dir(); const now = ((s*(Math.atan2(d.x, d.z) - this.yaw))%TAU + TAU)%TAU, a = lerp(now, head*DEG, k); this.twist(bone, _q2.setFromAxisAngle(_r.set(0, 1, 0), s*(a - now))); d = dir(); const w = this.yaw + s*a, u0 = Math.asin(clamp(d.y, -1, 1)), u = lerp(u0, up*DEG, k); this.twist(bone, _q2.setFromAxisAngle(_r.set(Math.cos(w), 0, -Math.sin(w)), u0 - u)); };
+    aim(f, h, p[0], p[2]); aim(h, e, p[1], p[3]);
+  }
   face(p = 0, y = 0, r = 0, k = 7){ Object.assign(this.look, {tp:p, ty:y, tr:r, k}); }
   // 世界の一点を見る（首は 60° まで）
   watch(w, k = 5){ const h = this.head.getWorldPosition(_p), dx = w.x - h.x, dz = w.z - h.z; let y = Math.atan2(dx, dz) - this.yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); this.face(clamp(Math.atan2(w.y - h.y, Math.hypot(dx, dz)), -.6, .7), clamp(y, -1.05, 1.05), 0, k); }
+  // 動く物を目で追う。f は場所を返す関数。null でやめて正面に戻る
+  ou(f, k = 7){ this.mite = f; this.look.k = k; if (!f) this.face(0, 0, 0, k); }
   set(p, yaw = this.yaw){ this.g.position.copy(p); this.yaw = yaw; this.floor = p.y; }
   get pos(){ return this.g.position; }
   yawTo(p){ return Math.atan2(p.x - this.pos.x, p.z - this.pos.z); }

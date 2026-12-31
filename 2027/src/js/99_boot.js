@@ -29,7 +29,7 @@ async function boot(){
   let last = performance.now(); const loop = now=>{ requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden) return; hakaru(ms); frame(Math.min(.05, ms/1000)); };
   if (!STEP) requestAnimationFrame(loop);
 }
-window.__g = {SND, UI, draw, drawKuji, drawUra, Kuji, kuji, coin, makeKnot, fly, UN, IDS, BIRDS, fit, today, Bird, hatch, tween, wait, scene, camera, renderer, CAM, GA, SHOT, CLK, birds, HOME, EDA, JIN, SAVE, SCRIPT, THREE, HOLD, POS, MARK, camSet, camGo, frame, paint, key, hemi, rim, v3, fromScreen, onScreen, erabu, touched, musubiHe, openPhoto, closePhoto, shoot, musubu, musubi, fuda, photoShot, kekkaShot, kuwae, camApply, hakaru,
+window.__g = {SND, KYOKU, HIMO, UI, draw, drawKuji, drawUra, Kuji, kuji, coin, makeKnot, fly, UN, IDS, BIRDS, fit, today, Bird, hatch, tween, wait, scene, camera, renderer, CAM, GA, SHOT, CLK, birds, HOME, EDA, JIN, SAVE, SCRIPT, THREE, HOLD, POS, MARK, camSet, camGo, frame, paint, key, hemi, rim, v3, fromScreen, onScreen, erabu, touched, musubiHe, openPhoto, closePhoto, shoot, musubu, musubi, fuda, photoShot, kekkaShot, kuwae, camApply, hakaru,
   get state(){ return STATE; }, get now(){ return NOW; }, get waiting(){ return !!TAP; },
   // 時計だけ進めて、最後の一枚だけ描く
   async step(sec, dt = 1/30){ const n = Math.max(1, Math.round(sec/dt)); for (let i = 1; i <= n; i++){ frame(dt, i === n); await new Promise(r=>{ const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } }};

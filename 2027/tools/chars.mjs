@@ -1,4 +1,4 @@
-// 画面に出るかもしれない字を集める（コードの注記の字も入るが、足りないより良い）
+// 画面に出るかもしれない字を集める：画面とくじの文（fumi.json）と、鳥の名前（wears.json）
 import fs from 'node:fs';
 import path from 'node:path';
 export function chars(root){
@@ -8,6 +8,6 @@ export function chars(root){
   for (let i = 0x30a1; i <= 0x30fc; i++) set.add(String.fromCharCode(i));
   add('、。「」『』（）・…―ー〜？！／〇一二三四五六七八九十百元年月日第番令和©　');
   const d = path.join(root, 'src'), fumi = JSON.parse(fs.readFileSync(path.join(d, 'data/fumi.json'), 'utf8')); delete fumi['読み方'];
-  add(JSON.stringify(fumi)); add(fs.readFileSync(path.join(d, 'data/wears.json'), 'utf8'));
+  add(JSON.stringify(fumi)); for (const w of Object.values(JSON.parse(fs.readFileSync(path.join(d, 'data/wears.json'), 'utf8')).wears)) add(w.name);
   return [...set].sort().join('');
 }

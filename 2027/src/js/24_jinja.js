@@ -3,7 +3,6 @@
    ===================================================================== */
 const C = {shu:0xcf4a34, shuD:0xa83a2c, kuro:0x3a3242, ki:0x94694c, kiD:0x6b4a3d, kiL:0xb98a62, yane:0x5d4e5a, kin:0xdcb35c, ishi:0x949bb4, ishiD:0x767d9a, wara:0xdcc28a, waraD:0xb6955c, kami:0xf6f0e2, take:0x8aa65a, takeL:0xe6e2b4, matsu:0x3f6152};
 const Z_SHA = -2.1, Z_TORII = .1;                       // 社と鳥居の場所
-const SHA = {step:v3(0, .222, Z_SHA + .40), door:v3(0, .222, Z_SHA + .27), box:v3(0, .176, Z_SHA + .80), before:v3(0, 0, Z_SHA + 1.06)};   // 鳥が立つ所
 const JIN = {};
 
 /* ---- 字の札：抜き型（アルファは 0 か 255 に切る）---- */
@@ -66,8 +65,8 @@ function buildJinja(){
   for (const s of [-1, 1]){ k.box(.030, .15, .030, C.shu, at(s*.445, .295, .415)); k.box(.036, .020, .036, C.kin, at(s*.445, .378, .415)); k.box(.022, .15, .022, C.shu, at(s*.445, .295, -.33)); for (const y of [.265, .335]) k.box(.016, .014, .74, C.shu, at(s*.445, y, .045)); for (const y of [.265, .335]) k.box(.17, .014, .016, C.shu, at(s*.355, y, .415)); k.box(.022, .13, .022, C.shu, at(s*.268, .285, .415)); }   // 高欄
   const Y0 = .222, Y1 = .665, zF = .14, zB = -.30;
   for (const s of [-1, 1]) for (const zz of [zF, zB]) k.box(.046, Y1 - Y0, .046, C.shu, at(s*.265, (Y0 + Y1)/2, zz));
-  for (const zz of [zF, zB]){ k.box(.60, .040, .052, C.shu, at(0, Y1 - .02, zz)); k.box(.56, .030, .050, C.shu, at(0, Y0 + .015, zz)); } for (const s of [-1, 1]){ k.box(.052, .040, .46, C.shu, at(s*.265, Y1 - .02, (zF + zB)/2)); k.box(.018, Y1 - Y0, .42, 0xf2e6cf, at(s*.262, (Y0 + Y1)/2, (zF + zB)/2)); k.box(.022, .022, .42, C.shu, at(s*.264, .44, (zF + zB)/2)); }
-  k.box(.52, Y1 - Y0, .018, 0xf2e6cf, at(0, (Y0 + Y1)/2, zB)); for (const s of [-1, 1]) k.box(.075, Y1 - Y0, .018, 0xf2e6cf, at(s*.206, (Y0 + Y1)/2, zF - .004));
+  for (const zz of [zF, zB]){ k.box(.60, .040, .052, C.shu, at(0, Y1 - .02, zz)); k.box(.56, .030, .050, C.shu, at(0, Y0 + .015, zz)); } for (const s of [-1, 1]){ k.box(.056, .036, .46, C.shu, at(s*.265, Y1 - .0205, (zF + zB)/2)); k.box(.018, Y1 - Y0 - .012, .42, 0xf2e6cf, at(s*.262, (Y0 + Y1)/2, (zF + zB)/2)); k.box(.030, .022, .42, C.shu, at(s*.262, .44, (zF + zB)/2)); }   // 横木は、壁の内と外の両方に同じだけ出す（面をそろえると、ちらつく）
+  k.box(.52, Y1 - Y0 - .012, .018, 0xf2e6cf, at(0, (Y0 + Y1)/2, zB)); for (const s of [-1, 1]) k.box(.075, Y1 - Y0 - .012, .018, 0xf2e6cf, at(s*.206, (Y0 + Y1)/2, zF - .004));
   k.box(.36, .034, .040, C.ki, at(0, .585, zF)); k.box(.36, .080, .016, C.kiL, at(0, .628, zF - .004)); for (const s of [-1, 1]) k.box(.030, .36, .042, C.ki, at(s*.166, .405, zF)); k.box(.33, .02, .042, C.ki, at(0, .236, zF));   // 戸の枠
   for (const s of [-1, 1]){ k.box(.040, .62, .040, C.shu, at(s*.375, .43, .655)); k.box(.064, .05, .064, C.ishiD, at(s*.375, .135, .655)); k.box(.030, .034, .54, C.shu, at(s*.375, .700, .40, .10)); }   // 向拝の柱
   k.add(beam(.92, .046, .046, {n:8, dy:x=>.016*Math.pow(Math.abs(x)/.46, 2)}), C.shu, at(0, .742, .655)); for (const s of [-1, 1]) k.box(.05, .02, .05, C.kin, at(s*.375, .772, .655));
@@ -78,28 +77,29 @@ function buildJinja(){
   const y = new Kit(); y.add(sheet(prof, 1.20, .034, {n:14, up}), C.yane); y.add(sheet(prof.map(([a, b])=>[a*.985, b - .020]), 1.12, .020, {n:14, up}), C.shuD);
   for (const s of [-1, 1]) y.add(sheet(prof.map(([a, b])=>[a, b - .034]), .026, .062, {n:1}), C.kiL, at(s*.585, .052, 0));   // 破風
   y.box(1.14, .058, .070, C.kuro, at(0, 1.112, -.055), .012); for (let i = 0; i < 5; i++) y.cyl(.021, .021, .135, 10, C.kiL, at(-.40 + i*.20, 1.158, -.055, Math.PI/2, 0, 0));   // 棟・鰹木
-  for (const s of [-1, 1]) for (const d of [-1, 1]) y.box(.020, .27, .026, C.kiL, at(s*.565, 1.200, -.055 + d*.052, d*.62, 0, 0));   // 千木
+  for (const s of [-1, 1]) for (const d of [-1, 1]) y.box(.020, .27, .026, C.kiL, at(s*.565 + d*.0008, 1.200, -.055 + d*.052, d*.62, 0, 0));   // 千木
   y.mesh({snow:.5, mott:.2}, S);
   const ys = new Kit(); ys.add(sheet(prof.slice(5).map(([a, b])=>[a - .012, b + .034]), 1.17, .036, {n:16, up, rag:.045}), 0xeef1fa); ys.add(sheet(prof.slice(0, 4).map(([a, b])=>[a + .01, b + .034]), 1.17, .036, {n:16, up, rag:.03}), 0xeef1fa); ys.add(sheet([[-.092, 1.137], [-.055, 1.147], [-.018, 1.137]], 1.12, .016, {n:12, rag:.02}), 0xeef1fa); ys.mesh({mott:.05, grain:.06}, S);
   /* しめ縄 */
   const sn = new Kit(); nawa(sn, curve([-.37, .700, .690], [-.20, .655, .702], [0, .640, .706], [.20, .655, .702], [.37, .700, .690]), .026, 8, [C.wara, 0xcfb277]); sn.mesh({}, S);
   [[-.27, .660], [-.13, .628], [.13, .628], [.27, .660]].forEach(([x, yy], i)=>hang(S, x, yy, .712, 1.15, i%2 ? 1 : -1));
   /* 中：灯りと、くじの入った三方 */
-  const inn = new Kit(); inn.box(.50, .40, .010, 0x7a3f2c, at(0, .44, zB + .02)); inn.box(.50, .012, .40, 0x8a4f35, at(0, .232, -.08)); inn.box(.17, .012, .11, C.kiL, at(0, .318, -.10)); inn.box(.11, .075, .075, C.kiL, at(0, .275, -.10)); for (let i = 0; i < 7; i++) inn.box(.030, .010, .078, C.kami, at(-.060 + i*.020, .331 + (i%2)*.006, -.10 + (hash(i) - .5)*.02, 0, (hash(i + 3) - .5)*.5, 0), .001); inn.mesh({}, S);
+  const inn = new Kit(); inn.box(.50, .404, .010, 0x7a3f2c, at(0, .442, zB + .030)); inn.box(.50, .012, .40, 0x8a4f35, at(0, .232, -.08)); inn.box(.17, .012, .11, C.kiL, at(0, .318, -.10)); inn.box(.11, .075, .075, C.kiL, at(0, .275, -.10)); for (let i = 0; i < 7; i++) inn.box(.030, .010, .078, C.kami, at(-.060 + i*.020, .331 + (i%2)*.006, -.10 + (hash(i) - .5)*.02, 0, (hash(i + 3) - .5)*.5, 0), .001); inn.mesh({}, S);
   const lamp = new THREE.PointLight(0xffb060, 0, 1.5, 1.6); lamp.position.set(0, .46, .02); S.add(lamp); JIN.lamp = lamp;
   /* 戸：両開き。上は障子の格子で、中の灯りが透ける */
-  JIN.doors = [-1, 1].map(s=>{ const p = new THREE.Group(); p.position.set(s*.150, .247, zF + .004); S.add(p); const d = new Kit(), W = .146, Hh = .318, cx = -s*W/2, bar = (w, h, x, yy)=>d.box(w, h, .014, C.ki, at(cx + x, yy, 0), .002);
+  JIN.doors = [-1, 1].map(s=>{ const p = new THREE.Group(); p.position.set(s*.150, .247, zF + .004); S.add(p); const d = new Kit(), W = .146, Hh = .318, cx = -s*W/2, bar = (w, h, x, yy)=>d.box(w, h, w > h ? .0128 : .014, C.ki, at(cx + x, yy, 0), .002);
     bar(.016, Hh, -W/2 + .008, Hh/2); bar(.016, Hh, W/2 - .008, Hh/2); bar(W, .016, 0, .008); bar(W, .016, 0, Hh - .008); bar(W, .014, 0, .118); d.box(W - .02, .10, .006, C.kiL, at(cx, .064, 0), .001); for (const x of [-.022, .022]) d.box(.005, .19, .008, C.kiD, at(cx + x, .215, .002), .001); for (const yy of [.165, .215, .262]) d.box(W - .02, .005, .008, C.kiD, at(cx, yy, .002), .001);
     d.box(.012, .024, .010, C.kin, at(cx - s*(W/2 - .012)*1, .150, .010), .002); d.mesh({}, p);
     const sh = new THREE.Mesh(new THREE.BoxGeometry(W - .02, .19, .003), new THREE.MeshLambertMaterial({color:0xf7e2b8, emissive:0xd08a3c, emissiveIntensity:.85})); sh.position.set(cx, .215, -.003); p.add(sh); p.userData.s = s; return p; });
-  JIN.open = k=>{ for (const p of JIN.doors) p.rotation.y = -p.userData.s*-1*k*1.95; lamp.intensity = k*.75; }; JIN.open(0);
-  /* 鈴と鈴緒：揺れるので、吊った所を軸にした別の組 */
+  /* 戸の開き k に合わせて灯りをつける。naka(1) は社の中から見る間：灯りを戸の外へ出し、手前のくじが白く飛ばないようにする。fuku は、返事の時に灯りがふくらむ分 */
+  JIN.fuku = 0; let uchi = 0; JIN.open = k=>{ for (const p of JIN.doors) p.rotation.y = p.userData.s*k*1.95; lamp.intensity = k*(uchi ? .40 + JIN.fuku*.95 : .75); }; JIN.naka = v=>{ uchi = v; lamp.position.set(0, v ? .62 : .46, v ? .56 : .02); lamp.distance = v ? 2.6 : 1.5; JIN.open(JIN.k || 0); }; JIN.open(0);
+  /* 鈴と鈴緒：動きは 26_himo.js */
   const R = new THREE.Group(); R.position.set(0, .728, .640); S.add(R); const b = new Kit();
   b.add(new THREE.SphereGeometry(.043, 18, 12), C.kin, at(0, -.046, 0)); b.add(new THREE.TorusGeometry(.0435, .0045, 6, 22), 0xb98a3c, at(0, -.046, 0, Math.PI/2)); b.box(.050, .010, .02, 0x4a3524, at(0, -.080, .030), .002); b.cyl(.010, .010, .02, 8, 0xb98a3c, at(0, -.002, 0)); b.mesh({mott:.3}, R);
-  const ro = new Kit(); nawa(ro, new THREE.CatmullRomCurve3([v3(0, -.085, 0), v3(0, -.17, .001), v3(0, -.26, -.001), v3(0, -.345, 0)]), .020, 5, [0xc9463a, 0xf4ecdc, 0xf4ecdc], {n:44, ends:.9}); ro.cyl(.024, .027, .030, 10, C.kin, at(0, -.350, 0)); ro.cyl(.022, .036, .055, 10, 0xc9463a, at(0, -.388, 0)); ro.mesh({}, R); JIN.rope = R; JIN.swing = {a:0, v:0, b:0, w:0};
-  onTick(dt=>{ const q = JIN.swing; q.v += (-q.a*70 - q.v*2.6)*dt; q.a += q.v*dt; q.w += (-q.b*60 - q.w*2.4)*dt; q.b += q.w*dt; R.rotation.x = q.a; R.rotation.z = q.b; for (const m of JIN.shide) m.rotation.set(Math.sin(CLK.t*1.3 + m.userData.ph)*.10, Math.sin(CLK.t*.9 + m.userData.ph*1.7)*.16, 0); });
+  const ro = new Kit(); nawa(ro, new THREE.CatmullRomCurve3([v3(0, -.085, 0), v3(0, -.17, .001), v3(0, -.26, -.001), v3(0, -.345, 0)]), .020, 5, [0xc9463a, 0xf4ecdc, 0xf4ecdc], {n:44, ends:.9}); ro.cyl(.024, .027, .030, 10, C.kin, at(0, -.350, 0)); ro.cyl(.022, .036, .055, 10, 0xc9463a, at(0, -.388, 0)); HIMO.build(S, R, ro.geo(), lam(0xffffff, {}, {vertexColors:true}));
+  onTick(()=>{ for (const m of JIN.shide) m.rotation.set(Math.sin(CLK.t*1.3 + m.userData.ph)*.10, Math.sin(CLK.t*.9 + m.userData.ph*1.7)*.16, 0); });
   /* 賽銭箱 */
-  const B = new THREE.Group(); B.position.set(0, 0, Z_SHA + .80); g.add(B); const bx = new Kit(); bx.box(.40, .125, .185, C.ki, at(0, .078, 0), .006); bx.box(.44, .022, .225, C.kiD, at(0, .150, 0)); bx.box(.43, .026, .215, C.kiD, at(0, .014, 0)); for (let i = 0; i < 6; i++) bx.box(.40, .010, .016, C.kiL, at(0, .166, -.078 + i*.031), .002, .1); for (const s of [-1, 1]) bx.box(.026, .024, .222, C.ki, at(s*.202, .168, 0)); for (const s of [-1, 1]) for (const yy of [.036, .120]) bx.box(.030, .020, .008, C.kin, at(s*.182, yy, .094), .002); bx.mesh({ao:.4, snow:.25}, B);
+  const B = new THREE.Group(); B.position.set(0, 0, Z_SHA + .80); g.add(B); const bx = new Kit(); bx.box(.40, .125, .185, C.ki, at(0, .078, 0), .006); bx.box(.44, .022, .225, C.kiD, at(0, .150, 0)); bx.box(.43, .026, .215, C.kiD, at(0, .014, 0)); for (let i = 0; i < 6; i++) bx.box(.40, .010, .016, C.kiL, at(0, .166, -.078 + i*.031), .002, .1); bx.box(.375, .002, .0118, 0x1d1216, at(0, .1615, -.0005), .0004, 0); for (const s of [-1, 1]) bx.box(.026, .024, .222, C.ki, at(s*.202, .168, 0)); for (const s of [-1, 1]) for (const yy of [.036, .120]) bx.box(.030, .020, .008, C.kin, at(s*.182, yy, .094), .002); bx.mesh({ao:.4, snow:.25}, B);
   const bm = moji('賽銭', .19, 0x4b3029, {vertical:false}); bm.position.set(0, .078, .0938); B.add(bm);
 
   /* 灯籠 */

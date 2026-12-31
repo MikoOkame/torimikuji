@@ -1,12 +1,14 @@
 {
  "読み方": "birds リポジトリの tools/send.py が書く控え。手で直さない",
- "birds": "ddc32a9f6c",
+ "birds": "28f7441c22",
  "model": "v2",
  "files": {
   "omikuji/assets/bird/Bird_02.glb": "0751e25af79dde2f",
   "omikuji/assets/bird/tex_bird_eye_01.png": "7a299ff4bd489d5c",
   "omikuji/src/js/04_bird_v2.js": "fd2960e991fa962b",
-  "omikuji/src/data/wears.json": "7671eb8773674be7",
-  "omikuji/assets/bird/kari.jpg": "b94d4422716f2045"
+  "omikuji/src/data/wears.json": "68efe1e54c8ead3d",
+  "omikuji/assets/bird/kari.jpg": "b94d4422716f2045",
+  "omikuji/assets/bird/skin/tex_bird_omikuji_01_yamagara.jpg": "6fb4f48f89b4fff5",
+  "omikuji/assets/bird/skin/tex_bird_omikuji_05_mejiro.jpg": "61b24bffdb5b0188"
  }
 }
