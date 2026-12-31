@@ -7,12 +7,12 @@
 <title>鳥みくじ -ToriMikuji-</title>
 <!--@ogp-->
 <!--
-  鳥みくじ -ToriMikuji-（2026-12-31）
+  鳥みくじ -ToriMikuji-
   昔のヤマガラのおみくじ芸を、N の鳥でやる。鳥を選ぶ → 五円玉を渡す → 鳥が社から引いてくる → くじを開く → 枝に結ぶ。
 
-  ・単体 HTML。three.js 0.160・鳥のモデルと皮・書体（Shippori Mincho B1、SIL OFL 1.1）を埋め込んでいるので通信なしで動く。
-  ・元は claude-sandbox の omikuji/。このファイルは node omikuji/tools/build.mjs で作る。手で直さない。
-  ・画面とくじの文は全部 omikuji/src/data/fumi.json。
+  ・単体 HTML。three.js 0.160（© 2010-2023 three.js authors、MIT License）・鳥のモデルと皮・書体（Shippori Mincho B1、SIL OFL 1.1）を埋め込んでいるので通信なしで動く。
+  ・元は MikoOkame/torimikuji の年のフォルダ。このファイルは tools/build.mjs が書き出す。手で直さない。
+  ・画面とくじの文は全部 src/data/fumi.json。
   ・コードは最初の <script>（関数 ToriMikuji）。その下の <script> は素材と three.js（長い行）なので読まなくていい。
   ・半透明の絵（雪・影・光）は画素を直接書き、RGB は一色に固定してアルファだけ変える（iPhone の虹色の点々よけ）。
 -->
@@ -36,11 +36,12 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
   --f:.062em;--g:.30em;color:#b5301f;pointer-events:none;transition:opacity .8s}
 #title small{--f:.13em;--g:.5em;display:block;font-weight:800;font-size:.2em;letter-spacing:.42em;margin-right:.9em;padding-top:.5em}
 
-#say{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 5.2vh);margin:0;text-align:center;font-size:clamp(17px,2.5vh,25px);letter-spacing:.2em;text-indent:.2em;color:#352a44;font-weight:800;
+#say{position:fixed;left:0;right:0;bottom:calc(var(--sb) + max(5.2vh,34px));margin:0;text-align:center;font-size:clamp(17px,2.5vh,25px);letter-spacing:.2em;text-indent:.2em;color:#352a44;font-weight:800;
   --f:.13em;--g:.6em;pointer-events:none;transition:opacity .5s}
+#cr{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 8px);margin:0;text-align:center;font-size:clamp(10.5px,1.32vh,13px);line-height:1.2;letter-spacing:.06em;white-space:nowrap;color:#352a44;font-weight:800;--f:.15em;--g:.5em;pointer-events:none;transition:opacity .5s}
 
 /* 絵の上に直に載る字の、白い縁取り。同じ字を十六方向へずらして敷く（-webkit-text-stroke は、明朝のとがった所に棘が出る） */
-#title,#title small,#say,#snd{--c:#fffdf8;text-shadow:var(--f) 0 0 var(--c),calc(var(--f)*.924) calc(var(--f)*.383) 0 var(--c),calc(var(--f)*.707) calc(var(--f)*.707) 0 var(--c),calc(var(--f)*.383) calc(var(--f)*.924) 0 var(--c),
+#title,#title small,#say,#cr,#snd{--c:#fffdf8;text-shadow:var(--f) 0 0 var(--c),calc(var(--f)*.924) calc(var(--f)*.383) 0 var(--c),calc(var(--f)*.707) calc(var(--f)*.707) 0 var(--c),calc(var(--f)*.383) calc(var(--f)*.924) 0 var(--c),
   0 var(--f) 0 var(--c),calc(var(--f)*-.383) calc(var(--f)*.924) 0 var(--c),calc(var(--f)*-.707) calc(var(--f)*.707) 0 var(--c),calc(var(--f)*-.924) calc(var(--f)*.383) 0 var(--c),
   calc(var(--f)*-1) 0 0 var(--c),calc(var(--f)*-.924) calc(var(--f)*-.383) 0 var(--c),calc(var(--f)*-.707) calc(var(--f)*-.707) 0 var(--c),calc(var(--f)*-.383) calc(var(--f)*-.924) 0 var(--c),
   0 calc(var(--f)*-1) 0 var(--c),calc(var(--f)*.383) calc(var(--f)*-.924) 0 var(--c),calc(var(--f)*.707) calc(var(--f)*-.707) 0 var(--c),calc(var(--f)*.924) calc(var(--f)*-.383) 0 var(--c),
@@ -57,7 +58,7 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 .fuda::before{content:"";position:absolute;inset:4px;border:1px solid var(--shu);opacity:.62}
 .fuda:active{transform:translateY(.1em);box-shadow:0 .04em 0 rgba(58,48,88,.3)}
 .fuda:focus-visible{outline:2px solid var(--shu);outline-offset:3px}
-#acts{position:fixed;left:0;right:0;bottom:calc(var(--sb) + 3.4vh);display:flex;justify-content:center;gap:16px;transition:opacity .5s}
+#acts{position:fixed;left:0;right:0;bottom:calc(var(--sb) + max(3.4vh,32px));display:flex;justify-content:center;gap:16px;transition:opacity .5s}
 
 #snd{position:fixed;left:calc(env(safe-area-inset-left,0px) + 6px);top:calc(var(--st) + 4px);padding:12px;font-size:15px;letter-spacing:.12em;color:#352a44;font-weight:800;--f:.14em;--g:.5em}
 
@@ -78,6 +79,7 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 <button id="touch" hidden></button>
 <div id="acts" class="off"><button id="bImg" class="fuda"></button><button id="bTie" class="fuda"></button></div>
 <button id="snd"></button>
+<p id="cr" class="off"></p>
 <div id="photo" hidden><img id="shot" alt=""><p id="hold"></p><div><button id="bShare" class="fuda"></button><button id="bClose" class="fuda"></button></div></div>
 <div id="veil"></div>
 <script>

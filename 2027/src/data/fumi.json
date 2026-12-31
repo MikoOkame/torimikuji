@@ -1,8 +1,8 @@
 {
-  "読み方": "画面と、くじの紙に出る文は全部ここ。直したら node omikuji/tools/build.mjs（新しい字が増えたら、先に node omikuji/tools/font.mjs）。hitokoto の「／」は行の切れ目：スズメは三羽が一行ずつ、メジロは二羽が一行ずつ話す。ウソは替える前の運勢ごとの一言",
+  "読み方": "画面と、くじの紙に出る文は全部ここ。直したら、年のフォルダで node tools/build.mjs（新しい字が増えたら、先に node tools/font.mjs）。hitokoto の「／」は行の切れ目：スズメは三羽が一行ずつ、メジロは二羽が一行ずつ話す。ウソは替える前の運勢ごとの一言",
   "title": "鳥みくじ",
   "roma": "ToriMikuji",
-  "credit": "©丘芽美湖",
+  "credit": "©2027 丘芽美湖（Miko Okame）",
   "say": {
     "pick": "だれに引いてもらう？",
     "done": "五羽とも、また明日。",

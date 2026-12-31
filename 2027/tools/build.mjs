@@ -1,8 +1,9 @@
-// 鳥みくじを1枚の HTML にまとめる：node omikuji/tools/build.mjs [--url 公開先の URL]
-//   src/index.html の <!--@js--> に src/js/*.js を名前の順でつなげて入れ、{{…}} を素材に置き換える。
-//   出力は ../prototypes/tori-mikuji.html（単体で動く。通信なし）。
-//   --url を付けると、SNS の札（OGP）の行を入れ、omikuji/ogp.jpg（node omikuji/tools/ogp.mjs で作る）を公開先の ogp.jpg として指す。
-// 直すのは src/ の中だけ。prototypes/tori-mikuji.html は手で編集しない。鳥（assets/bird/ と 04_bird_v2.js・wears.json）は birds の写しなので birds で直す。
+// 鳥みくじを1枚の HTML にまとめる：node tools/build.mjs [--url 公開先の URL]（年のフォルダの中で）
+//   src/index.html の <!--@js--> に src/js/*.js を名前の順でつなげて入れ、{{…}} を素材に置き換える。出力は年のフォルダの index.html（単体で動く。通信なし）。
+//   年はフォルダの名前（西暦四桁）で決まり、記録の名前と公開先の URL に入る。フォルダを写して次の年を作っても、前の年と混ざらない。
+//   いちばん新しい年の build は、リポジトリの直下の index.html（その年へ送る入口）も書く。
+//   SNS の札（OGP）は、公開先の ogp.jpg（node tools/ogp.mjs で撮る）を指す。公開先は GitHub Pages の URL。ほかへ置く時は --url。
+// 直すのは src/ の中だけ。index.html は手で編集しない。鳥（assets/bird/ と 04_bird_v2.js・wears.json）は birds の写しなので birds で直す。
 // src/js/00_tools.js で関数 ToriMikuji が開き、99_boot.js の最後の } で閉じる。ファイルは全部その中身（04_bird_v2.js だけは birds の写しのままで、中に入れても動く）。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,10 +13,11 @@ import { slim } from './glb.mjs';
 import { chars } from './chars.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const src = path.join(root, 'src'), rd = (...p)=>fs.readFileSync(path.join(root, ...p)), b64 = b=>b.toString('base64');
-const urlAt = process.argv.indexOf('--url'), url = urlAt > 0 ? process.argv[urlAt + 1].replace(/\/?$/, '/') : '';
+const nen = path.basename(root); if (!/^\d{4}$/.test(nen)) throw new Error('フォルダの名前は西暦四桁：' + nen);
+const urlAt = process.argv.indexOf('--url'), url = (urlAt > 0 ? process.argv[urlAt + 1] : `https://mikookame.github.io/torimikuji/${nen}/`).replace(/\/?$/, '/');
 
 const have = new Set(rd('assets/font/chars.txt').toString('utf8')), lack = [...chars(root)].filter(c=>!have.has(c));
-if (lack.length) throw new Error('書体に無い字がある：' + lack.join('') + '　先に node omikuji/tools/font.mjs');
+if (lack.length) throw new Error('書体に無い字がある：' + lack.join('') + '　先に node tools/font.mjs');
 
 const jsDir = path.join(src, 'js');
 // 行の途中の // のあとに命令が残っていないか（行をつなぐ直しで、続きの命令が注記に飲まれ、黙って動かなくなったことがある）
@@ -25,7 +27,7 @@ try { new vm.Script(js, {filename:'js'}); }                                     
 catch (e){ const n = +((e.stack.match(/^js:(\d+)/) || [])[1] || 0), head = js.split('\n').slice(0, n), at = head.map(l=>/^\/\* ======== (\S+) ======== \*\/$/.test(l)).lastIndexOf(true); throw new Error(`文法の誤り：${e.message}（${at < 0 ? '場所は不明' : head[at].split(' ')[2] + ' の ' + (n - at - 1) + ' 行目'}）`); }
 
 // 鳥：着ている部位と、コードに出てくる動きだけを残す
-const fumi = JSON.parse(rd('src/data/fumi.json')), wears = JSON.parse(rd('src/data/wears.json')).wears; delete fumi['読み方'];
+const fumi = JSON.parse(rd('src/data/fumi.json')), wears = JSON.parse(rd('src/data/wears.json')).wears; delete fumi['読み方']; if (!fumi.credit.includes(nen)) throw new Error(`© の年が、フォルダの年（${nen}）と違う：${fumi.credit}（src/data/fumi.json）`);
 const PART = ['body', 'beak', 'foot', 'crest', 'key'], worn = new Set(['body_01', 'beak_01', 'foot_01', 'eye_01']);
 for (const w of Object.values(wears)) for (const k of PART) if (w[k]) worn.add(k + '_' + String(w[k]).padStart(2, '0'));
 const m = js.match(/const CLIPS = \[([^\]]+)\]/); if (!m) throw new Error('CLIPS の一覧が無い');
@@ -37,12 +39,30 @@ const skin = {}, sd = path.join(root, 'assets/bird/skin');
 if (fs.existsSync(sd)) for (const f of fs.readdirSync(sd)){ const k = f.match(/^tex_bird_omikuji_\d+_([a-z]+)\.jpg$/); if (k) skin[k[1]] = b64(fs.readFileSync(path.join(sd, f))); }
 const kari = Object.keys(wears).filter(k=>!skin[k]);
 
-const DATA = `{fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)}}`;
-const ogp = !url ? '' : `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.jpg"><meta name="twitter:card" content="summary_large_image">`;
+const DATA = `{nen:"${nen}",fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)}}`;
+const ogp = `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.jpg"><meta name="twitter:card" content="summary_large_image">`;
 let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
 const put = (k, v)=>{ if (!html.includes(k)) throw new Error('src/index.html に ' + k + ' が無い'); html = html.replace(k, ()=>v); };
-put('<!--@js-->', js); put('<!--@ogp-->', ogp); put('{{data}}', DATA); put('{{three}}', fs.readFileSync(path.join(root, '../hane-yasume/vendor/three-bundle.js'), 'utf8'));
+put('<!--@js-->', js); put('<!--@ogp-->', ogp); put('{{data}}', DATA); put('{{three}}', fs.readFileSync(path.join(root, 'vendor/three-bundle.js'), 'utf8'));
 put('{{font500}}', b64(rd('assets/font/ShipporiMinchoB1-500.woff2'))); put('{{font800}}', b64(rd('assets/font/ShipporiMinchoB1-800.woff2')));
-const out = path.resolve(root, '../prototypes/tori-mikuji.html');
-fs.writeFileSync(out, html);
-console.log(`prototypes/tori-mikuji.html を作った（${(html.length/1024).toFixed(0)} KB。鳥 ${(S.glb.length/1024).toFixed(0)} KB）` + (kari.length ? `\n仮の姿の鳥：${kari.map(k=>wears[k].name).join('・')}（皮がまだ）` : ''));
+fs.writeFileSync(path.join(root, 'index.html'), html);
+
+// 入口：いちばん新しい年へ送るだけのページ。SNS の札は年の版と同じ
+const newest = fs.readdirSync(path.join(root, '..')).filter(d=>/^\d{4}$/.test(d)).sort().pop() === nen;
+if (newest) fs.writeFileSync(path.join(root, '../index.html'), `<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a5788">
+<title>${fumi.title}</title>
+${ogp}
+<link rel="canonical" href="${url}">
+<meta http-equiv="refresh" content="0;url=${nen}/">
+<!-- いちばん新しい年へ送る入口。${nen}/tools/build.mjs が書き出す。手で直さない -->
+<style>html{background:#4a5788}a{color:#fff8ea}</style>
+</head>
+<body><a href="${nen}/">${fumi.title} ${nen}</a></body>
+</html>
+`);
+console.log(`${nen}/index.html ${newest ? 'と、入口の index.html ' : ''}を作った（${(html.length/1024).toFixed(0)} KB。鳥 ${(S.glb.length/1024).toFixed(0)} KB）` + (kari.length ? `\n仮の姿の鳥：${kari.map(k=>wears[k].name).join('・')}（皮がまだ）` : ''));

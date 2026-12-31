@@ -1,4 +1,4 @@
-// 譜面（src/js/51_fu.js）から MIDI を書き出す：node omikuji/tools/midi.mjs → omikuji/bgm/tori-mikuji.mid
+// 譜面（src/js/51_fu.js）から MIDI を書き出す：node tools/midi.mjs → bgm/tori-mikuji.mid
 // 音の頭と長さは譜面のまま。格子（四分音符 480、十六分 120、三十二分 60）にぴったり乗る。強さも譜面の数字。乱数も揺らしも入れない
 // 楽器ごとに一トラック。すくい上げる音（譜面の ^）は、音の高さを曲げずに、しるし（キューポイント）だけ付ける
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';

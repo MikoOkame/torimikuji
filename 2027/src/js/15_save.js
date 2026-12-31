@@ -2,7 +2,7 @@
    覚えておくもの：引いたくじ（日・鳥・運勢・結んだか）と、音の ON/OFF
    ===================================================================== */
 const SAVE = (()=>{
-  const KEY = 'tori-mikuji-v1'; let d = {log:[], snd:1};
+  const KEY = 'tori-mikuji-' + DATA.nen; let d = {log:[], snd:1};
   if (Q.has('reset')) try { localStorage.removeItem(KEY); } catch (e) {}
   try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.log)) d = {log:o.log.filter(r=>r && BIRDS[r.b] && UN[r.un] && /^\d{4}-\d\d-\d\d$/.test(r.day)), snd:o.snd === 0 ? 0 : 1}; } catch (e) {}
   const put = ()=>{ try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} };   // 使えない所（一部のアプリの中など）では、開いている間だけ覚える

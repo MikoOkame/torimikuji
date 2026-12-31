@@ -5,16 +5,17 @@ const UI = (()=>{
   const B = FUMI.button, coarse = matchMedia('(pointer:coarse)').matches, hits = {};
   const off = (el, v)=>el.classList.toggle('off', v);
   function init(){
-    $('title').textContent = FUMI.title; const r = document.createElement('small'); r.textContent = FUMI.roma; $('title').append(r); r.lang = 'en';
+    $('title').textContent = FUMI.title; const r = document.createElement('small'); r.textContent = FUMI.roma; $('title').append(r); r.lang = 'en'; $('cr').textContent = FUMI.credit;
     for (const id of IDS){ const b = document.createElement('button'); b.setAttribute('aria-label', BIRDS[id].name); b.onclick = ()=>erabu(id); $('hits').append(b); hits[id] = b; }
     $('touch').onclick = touched; $('bTie').onclick = ()=>{ SND.init(); musubiHe(); }; $('bImg').onclick = openPhoto; $('bImg').textContent = B.image; $('bClose').textContent = B.close; $('bClose').onclick = closePhoto; $('hold').textContent = B.hold; $('hold').hidden = !coarse;
     const snd = ()=>{ $('snd').textContent = `${B.sound} ${SAVE.snd ? 'ON' : 'OFF'}`; $('snd').setAttribute('aria-pressed', !!SAVE.snd); }; $('snd').onclick = ()=>{ SAVE.snd = SAVE.snd ? 0 : 1; SND.init(); snd(); if (SAVE.snd) setTimeout(()=>SND.coin(1), 60); }; snd();
     addEventListener('pointerdown', ()=>SND.init(), {passive:true}); for (const e of ['gesturestart', 'contextmenu']) document.addEventListener(e, v=>{ if (v.target.id !== 'shot') v.preventDefault(); });
   }
-  const say = t=>{ if (t) $('say').textContent = t; off($('say'), !t); };
+  const say = t=>{ if (t) $('say').textContent = t; off($('say'), !t); copy(); };
+  const copy = ()=>off($('cr'), ['say', 'acts'].every(i=>$(i).classList.contains('off')));       // 下の端の ©。文かボタンの出ている画面に出し、鳥の芝居の間は引っこめる
   function home(on){ onoff(true); off($('title'), !on); off($('hits'), !on); $('touch').hidden = on; say(on ? (IDS.every(id=>SAVE.of(id)) ? FUMI.say.done : FUMI.say.pick) : null); if (on) layout(); }
   const onoff = on=>off($('snd'), !on);
-  function acts(on, c){ $('touch').hidden = on; if (on) $('bTie').textContent = c.again && c.rec.tied ? B.again : B.tie; off($('acts'), !on); }
+  function acts(on, c){ $('touch').hidden = on; if (on) $('bTie').textContent = c.again && c.rec.tied ? B.again : B.tie; off($('acts'), !on); copy(); }
   function photo(url){
     $('photo').hidden = !url; if (!url){ $('shot').removeAttribute('src'); return; } $('shot').src = url; $('shot').alt = PHOTO.text;
     let can = false; try { can = coarse && PHOTO.file && navigator.canShare && navigator.canShare({files:[PHOTO.file]}); } catch (e) {} $('bShare').textContent = can ? B.share : B.save; $('bShare').onclick = can ? kyoyu : hozon;

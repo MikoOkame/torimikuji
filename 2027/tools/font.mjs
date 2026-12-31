@@ -1,4 +1,4 @@
-// 使う字だけの書体（Shippori Mincho B1、SIL OFL 1.1）を Google Fonts から取り、assets/font/ に置く：node omikuji/tools/font.mjs
+// 使う字だけの書体（Shippori Mincho B1、SIL OFL 1.1）を Google Fonts から取り、assets/font/ に置く：node tools/font.mjs
 //   使う字＝src/ に出てくる日本語の字全部＋かな全部＋ASCII。文を直して新しい漢字が増えた時に回す（増えていれば build.mjs が知らせる）
 import fs from 'node:fs';
 import path from 'node:path';
