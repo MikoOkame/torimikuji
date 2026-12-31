@@ -98,7 +98,7 @@ N が「鳥の声」（`MikoOkame/torinokoe`）で作った声を、羽結びと
 
 ## 公開する時
 
-https://mikookame.github.io/torimikuji/2027/ で公開中。SNS の札（OGP）は、この URL で書き込んである（`ogp.jpg` は `index.html` の隣）。くじの紙の鳥も N の絵（`assets/kuji/`、12/31）。種類ではなく運勢で表情を分ける：`daikichi` 大吉、`nikkori` 中吉・小吉、`sumashi` 吉・末吉、`kyo` 凶。ゆきだけは自分の絵がある（`KAO_TORI`）：大吉はひと言（長さの半分はしっぽだよ。）に合わせた `shippo`、中吉・小吉・吉・末吉は `yuki`、凶はほかの鳥と同じ。白地に墨色の透けない PNG で、乗算で紙に刷る。割り当てと大きさは `60_kami.js` の `KAO`・`KAO_S`。大きな運勢の字も N の筆（12/31）：`ji_` は花と鳥の飾りごと、`ko_` は字だけの小さい版（ウソの取り消した字と、お祝いの画像の札）。白地に黒の型で、色は `somu` が付ける。アイコンは N が描いたメジロ（わかば）で、`icon-48.png`・`icon-180.png`（iPhone のホーム画面）・`icon-512.png`（12/31）。ほかの所へ置く時は `node tools/build.mjs --url <公開先の URL>`。
+https://mikookame.github.io/torimikuji/2027/ で公開中。SNS の札（OGP）は、この URL で書き込んである（`ogp.jpg` は `index.html` の隣）。くじの紙の鳥も N の絵（`assets/kuji/`、12/31）。種類ではなく運勢で表情を分ける：`daikichi` 大吉、`nikkori` 中吉・小吉、`sumashi` 吉・末吉、`kyo` 凶。自分の絵がある鳥（`KAO_TORI`）：わかばは、中吉・小吉・吉・末吉が二羽の `wakaba`。ゆきは、大吉がひと言（長さの半分はしっぽだよ。）に合わせた `shippo`、中吉・小吉・吉・末吉は `yuki`、凶はほかの鳥と同じ。白地に墨色の透けない PNG で、乗算で紙に刷る。割り当てと大きさは `60_kami.js` の `KAO`・`KAO_S`。大きな運勢の字も N の筆（12/31）：`ji_` は花と鳥の飾りごと、`ko_` は字だけの小さい版（ウソの取り消した字と、お祝いの画像の札）。白地に黒の型で、色は `somu` が付ける。アイコンは N が描いたメジロ（わかば）で、`icon-48.png`・`icon-180.png`（iPhone のホーム画面）・`icon-512.png`（12/31）。ほかの所へ置く時は `node tools/build.mjs --url <公開先の URL>`。
 
 「共有」を押すと、文と画像に、開いているページの URL が付く。
 
