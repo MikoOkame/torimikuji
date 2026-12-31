@@ -1,5 +1,5 @@
 // SNS の札の絵 ogp.jpg（1200×630）を、できあがった HTML から撮る：node tools/ogp.mjs（先に build.mjs。playwright が要る）
-//   五羽参りの集合写真（77_omairi.js の sha）を横長に撮り、白いふちを付ける（N、2026-12-31）。カードではゆきの目を開けておく。皮や舞台を替えたら撮り直す
+//   五羽参りの集合写真（77_omairi.js の sha）を横長に撮り、白いふちを付ける（N、2026-12-31）。カードではゆきの目を開けておく。カメラは五羽の正面に置いたまま、絵だけを左へずらして題字の場所を空ける（N）。皮や舞台を替えたら撮り直す
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -10,7 +10,7 @@ await page.addStyleTag({content:'#say,#cr,#snd,#hits{display:none!important} #ti
 await page.evaluate(async ()=>{
   const g = window.__g, V = g.v3; g.EDA.g.visible = false; for (const id of g.IDS){ g.HOME[id].free = false; g.HOME[id].air = false; }
   const {mae} = g.IWAI.omairi.sha(); g.HOME.shimaenaga.eye = 'open'; g.HOME.shimaenaga.tick(0);
-  g.camSet({at:V(.150, .30, g.MARK.z), w:1.22, h:0, yaw:0, el:.05, oy:.13, ox:0}); g.CAM.sway = 0; g.camApply(); const ato = mae(); g.paint(); if (ato) ato();
+  g.camSet({at:V(0, .30, g.MARK.z), w:1.20, h:0, yaw:0, el:.04, oy:.13, ox:-.125}); g.CAM.sway = 0; g.camApply(); const ato = mae(); g.paint(); if (ato) ato();
 });
 await page.screenshot({path:path.join(root, 'ogp.jpg'), type:'jpeg', quality:90}); await browser.close();
 console.log(err.length ? err.join('\n') : 'ogp.jpg を撮った'); process.exit(err.length ? 1 : 0);
