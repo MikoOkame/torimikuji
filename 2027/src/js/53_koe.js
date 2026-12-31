@@ -6,6 +6,7 @@
    声のある鳥だけが鳴く。くちばしは動かさない（口パクはモデルにまだ無い）
    ===================================================================== */
 const KOE = (()=>{
+  const CHUN = .25197;      // どの鳥の声も、いちばん大きい所を、スズメの声のこの大きさにそろえる
   const SR = 48000, R = {}, OTO = .048, OKURI = .30, ss = x=>smooth(clamp(x)), kiroku = []; let bus = null;      // OTO：大きさ。羽結びで、曲と声の大きさの差を測って合わせた（README の「声」）
   /* ---- torinokoe の形を読む ---- */
   const HAJIME = {wv:'sine', hb:[1], hm:20, vol:100, mute:false, ru:0, rr:180, ji:0, nz:0, db:0, sh:0}, HAJIME_E = {at:6, dc:80, su:100, rl:30};
@@ -46,7 +47,8 @@ const KOE = (()=>{
       if (o.nz > 0){ const q = oc.createBufferSource(), b = oc.createBuffer(1, SR*2, SR), d = b.getChannelData(0), rr = mulberry(31), bp = oc.createBiquadFilter(), ng = G(0); for (let i = 0; i < d.length; i++) d[i] = rr()*2 - 1; q.buffer = b; q.loop = true; bp.type = 'bandpass'; bp.Q.value = 4; bp.frequency.setValueCurveAtTime(f, t0, dur); ng.gain.setValueCurveAtTime(ga.map(x=>x*o.nz/100*4), t0, dur); q.connect(bp).connect(ng).connect(oc.destination); q.start(t0, (t0*.37)%1.5); q.stop(end); }      // nz：高さに付いてくる、かすれ
     }
     const buf = await oc.startRendering(), d = buf.getChannelData(0); let mx = 0; for (const x of d) mx = Math.max(mx, Math.abs(x)); if (!mx) throw new Error('音が無い'); for (let i = 0; i < d.length; i++) d[i] *= .89/mx;
-    return {buf, len:buf.duration, ref:69 + 12*(ls/Math.max(1e-6, lw) - Math.log2(440))};
+    let oo = 0; for (let i = 0; i < d.length; i += 800){ let n = 0; for (let j = i; j < Math.min(d.length, i + 2400); j++) n += d[j]*d[j]; oo = Math.max(oo, n/2400); }      // いちばん大きい 0.05 秒の大きさ
+    return {buf, oo:Math.sqrt(oo), len:buf.duration, ref:69 + 12*(ls/Math.max(1e-6, lw) - Math.log2(440))};
   }
   // 開いた時に、全部作っておく。初めて触れた時の返事に間に合わせる
   const shitaku = ()=>Promise.all(Object.entries(DATA.koe).map(([id, o])=>tsukuru(o).then(r=>{ R[id] = r; }, e=>console.error('声を作れない：' + id, e))));
@@ -59,7 +61,7 @@ const KOE = (()=>{
     const t = ac.currentTime + .005; if (t < (b.koeAto || 0)) return;                                   // 自分の前の声が終わるまでは鳴かない
     const s = KYOKU.waon().map(m=>((m - r.ref)%12 + 18)%12 - 6).reduce((a, c)=>Math.abs(c) < Math.abs(a) ? c : a), rate = Math.pow(2, (s + (1 - b.s/b.def.s)*4)/12);      // 連れは、体の大きさのちがう分だけ、高さがずれる（四分の一音まで）
     const o = onScreen(b.pos), x = o.x/VIEW.w, y = o.y/VIEW.h, mieru = o.z < 1 && x > -.1 && x < 1.1 && y > -.1 && y < 1.1;      // 画面に映っていない鳥の声は、遠くで小さく聞こえる
-    const q = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); q.buffer = r.buf; q.playbackRate.value = rate; g.gain.value = OTO*vol*(mieru ? 1 : .35); if (p.pan) p.pan.value = mieru ? clamp(x*2 - 1, -1, 1)*.5 : 0;
+    const q = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); q.buffer = r.buf; q.playbackRate.value = rate; g.gain.value = OTO*vol*clamp(CHUN/r.oo, .4, 2.5)*(mieru ? 1 : .35); if (p.pan) p.pan.value = mieru ? clamp(x*2 - 1, -1, 1)*.5 : 0;
     q.connect(g); g.connect(p); p.connect(bus); q.onended = ()=>{ for (const n of [q, g, p]) n.disconnect(); }; q.start(t); b.koeAto = t + r.len/rate + .25; kiroku.push([b.id, b === HOME[b.id], t, r.len/rate, s]);
   }
   return {R, tsukuru, shitaku, onoff, naku, kiroku};                    // kiroku：鳴いた記録（確かめる道具が読む）[鳥, 枝の鳥か（連れでないか）, 時刻, 長さ, 動かした半音]
