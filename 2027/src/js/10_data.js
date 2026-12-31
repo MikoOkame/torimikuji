@@ -14,7 +14,7 @@ const BIRDS = {
 };
 const IDS = Object.keys(BIRDS);
 const MUON = new Set(['shimaenaga', 'mejiro']);              // 足音を鳴らさない鳥（N、2026-12-31）
-IDS.forEach((id, i)=>{ const {name, scale = 1, ...wears} = DATA.wears[id]; Object.assign(BIRDS[id], {id, i, name, s:scale, wears, koe:{suzume:3, mejiro:2}[id] || 1, line:FUMI.hitokoto[id]}); });
+IDS.forEach((id, i)=>{ const {name, shu, scale = 1, ...wears} = DATA.wears[id]; Object.assign(BIRDS[id], {id, i, name, shu, s:scale, wears, koe:{suzume:3, mejiro:2}[id] || 1, line:FUMI.hitokoto[id]}); });
 
 // 運勢。p は百回あたりの回数（N と決めた、2026-12-30）
 const UN = [['大吉', 20], ['中吉', 20], ['小吉', 20], ['吉', 20], ['末吉', 12], ['凶', 8]].map(([name, p], i)=>({name, p, i}));

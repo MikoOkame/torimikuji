@@ -6,7 +6,7 @@ const UI = (()=>{
   const off = (el, v)=>el.classList.toggle('off', v);
   function init(){
     $('title').textContent = FUMI.title; const r = document.createElement('small'); r.textContent = FUMI.roma; $('title').append(r); r.lang = 'en'; $('cr').textContent = FUMI.credit;
-    for (const id of IDS){ const b = document.createElement('button'); b.setAttribute('aria-label', BIRDS[id].name); b.onclick = ()=>erabu(id); $('hits').append(b); hits[id] = b; }
+    for (const id of IDS){ const b = document.createElement('button'); b.setAttribute('aria-label', `${BIRDS[id].name}（${BIRDS[id].shu}）`); b.onclick = ()=>erabu(id); $('hits').append(b); hits[id] = b; }
     $('touch').onclick = touched; $('bTie').onclick = ()=>{ SND.init(); musubiHe(); }; $('bImg').onclick = openPhoto; $('bImg').textContent = B.image; $('bClose').textContent = B.close; $('bClose').onclick = closePhoto; $('hold').textContent = B.hold; $('hold').hidden = !coarse;
     const snd = ()=>{ $('snd').textContent = `${B.sound} ${SAVE.snd ? 'ON' : 'OFF'}`; $('snd').setAttribute('aria-pressed', !!SAVE.snd); }; $('snd').onclick = ()=>{ SAVE.snd = SAVE.snd ? 0 : 1; SND.init(); snd(); if (SAVE.snd) setTimeout(()=>SND.coin(1), 60); }; snd();
     addEventListener('pointerdown', ()=>SND.init(), {passive:true}); for (const e of ['gesturestart', 'contextmenu']) document.addEventListener(e, v=>{ if (v.target.id !== 'shot') v.preventDefault(); });
