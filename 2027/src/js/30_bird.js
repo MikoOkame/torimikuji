@@ -34,9 +34,9 @@ class Bird {
     const sk = this.m.userData.v2.bird.skeleton, bone = n=>sk.bones.find(q=>q.name === n); this.neck = bone('neck'); this.head = bone('head'); this.tail = bone('tail');
     this.tip = pin(this.head, sk, BEAK); this.tt = pin(this.tail, sk, TAILTIP[b.wears.body] || TAILTIP[1]); this.long = b.wears.body === 4;
     this.kuchi = pin(this.head, sk, KUCHI); this.mune = munePts(id, this.m.userData.v2.bird).map(([k, p])=>[sk.bones[k], p]); this.tama = [...TAMA, ...(b.wears.body === 4 ? SIPPO4 : SIPPO)].map(([n, x, y, z, r, k])=>[pin(bone(n), sk, v3(x, y, z)), r, k]);
-    this.hane = ['L', 'R'].map((k, i)=>{ const f = bone(`wing_${k}_2`), h = bone(`wing_${k}_3`); return [f, h, pin(h, sk, v3(HANE.x*(i ? -1 : 1), HANE.y, HANE.z))]; }); this.te = [0, 1].map(()=>({k:0, p:[0, 0, 0, 0]})); this.mite = null;
-    this.mix = new THREE.AnimationMixer(this.m); this.acts = new Set(); this.blend = new Map(); this.yaw = 0; this.look = {p:0, y:0, r:0, tp:0, ty:0, tr:0, k:7}; this.eye = null; this.lift = 8; this.floor = 0; this.air = false; this.rate = 1; this.ue = null; this.nextIdle = 2 + hash(b.i*3 + 1)*4; this.free = false; this.rest = [this.neck, this.tail, ...this.hane.flatMap(h=>[h[0], h[1]])].map(o=>[o, o.quaternion.clone()]); this.play('idle', {fade:0});
-    this.mix.setTime(hash(b.i + 4)*1.9); this.yomu();
+    this.hane = ['L', 'R'].map((k, i)=>{ const f = bone(`wing_${k}_2`), h = bone(`wing_${k}_3`); return [f, h, pin(h, sk, v3(HANE.x*(i ? -1 : 1), HANE.y, HANE.z))]; }); this.te = [0, 1].map(()=>({k:0, p:[0, 0, 0, 0]})); this.tj = ['L', 'R'].map(k=>({k:0, to:0, b:[1, 2, 3, 4].map(n=>bone(`wing_${k}_${n}`))})); this.mite = null;
+    this.mix = new THREE.AnimationMixer(this.m); this.acts = new Set(); this.blend = new Map(); this.yaw = 0; this.look = {p:0, y:0, r:0, tp:0, ty:0, tr:0, k:7}; this.eye = null; this.lift = 8; this.floor = 0; this.air = false; this.rate = 1; this.ue = null; this.nextIdle = 2 + hash(b.i*3 + 1)*4; this.free = false; this.rest = [this.neck, this.tail, ...this.tj.flatMap(t=>t.b)].map(o=>[o, o.quaternion.clone()]); this.play('idle', {fade:0});
+    this.mix.setTime(hash(b.i + 4)*1.9); this.yomu(); for (const t of this.tj) t.q = t.b.map(o=>o.quaternion.clone());      // 待っている時の、たたんだ翼
   }
   // 首・尾・翼の「足す前の値」を、いまの骨から読み直す。mix.setTime・stopAllAction で姿勢を飛ばした時は、必ず呼ぶ
   yomu(){ for (const [o, q] of this.rest) q.copy(o.quaternion); }
@@ -53,7 +53,9 @@ class Bird {
     if (this.s === this.def.s) SKIN[this.id].userData.ue = this.ue !== null ? this.ue : Math.max(sstep(.45, .80, this.g.position.y), sstep(.50, 1.05, this.g.position.z));          // 止まり木と手前では、光を上から当てる（21_suisai.js の UE）
     for (const [o, f] of this.blend){ f.t += dt; const k = f.t >= f.dur ? 1 : sstep(0, 1, f.t/f.dur); o.setEffectiveWeight(f.from + (f.to - f.from)*k); if (k >= 1){ this.blend.delete(o); if (f.to === 0){ o.stop(); this.acts.delete(o); } } }
     // ミキサーは、値の変わらない骨を書き戻さない。首・尾・翼は、足す前の値に戻してから進める（でないと、足した分が毎フレーム積もる）
-    for (const [o, q] of this.rest) o.quaternion.copy(q); this.mix.update(dt*this.rate); for (const [o, q] of this.rest) q.copy(o.quaternion); this.g.rotation.y = this.yaw; this.g.updateMatrixWorld(true);
+    for (const [o, q] of this.rest) o.quaternion.copy(q); this.mix.update(dt*this.rate); for (const [o, q] of this.rest) q.copy(o.quaternion);
+    for (const t of this.tj){ t.k = damp(t.k, t.to, 10, dt); if (t.k > .002) t.b.forEach((o, j)=>o.quaternion.slerp(t.q[j], t.k)); }
+    this.g.rotation.y = this.yaw; this.g.updateMatrixWorld(true);
     for (let i = 0; i < 2; i++) if (this.te[i].k > .002) this.tsubasa(i);
     if (this.mite){ const w = this.mite(); if (w) this.watch(w, this.look.k); }
     /* 首：世界の向きで足す（p 上向き＋、y 左右、r かしげ） */
@@ -78,6 +80,8 @@ class Bird {
     const R = B2.map((_, j)=>{ const q = j ? sstep(0, .74, k) : sstep(.26, 1, k); return soto.clone().multiply(new QT().slerp(T[j].clone().multiply(mawasu(S[j], L[j], Math.PI, Math.PI*s).invert()), q)).multiply(mawasu(S[j], L[j], Math.PI*q, Math.PI*sstep(.45, 1, q)*s)); });      // 手首を先に折って、短くして通す（伸ばしたまま回すと、先が地面に潜る）
     f.quaternion.copy(f.parent.getWorldQuaternion(new QT()).invert().multiply(R[0])); f.updateMatrixWorld(true); h.quaternion.copy(R[0].clone().invert().multiply(R[1])); h.updateMatrixWorld(true);
   }
+  // 動きが翼を広げても、たたんだままにする側（左, 右）。隣に鳥がいる側を広げると、その体を突き抜ける
+  tojiru(l = false, r = false){ this.tj[0].to = +l; this.tj[1].to = +r; }
   face(p = 0, y = 0, r = 0, k = 7){ Object.assign(this.look, {tp:p, ty:y, tr:r, k}); }
   // 世界の一点を見る（首は 60° まで）
   watch(w, k = 5){ const h = this.head.getWorldPosition(_p), dx = w.x - h.x, dz = w.z - h.z; let y = Math.atan2(dx, dz) - this.yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); this.face(clamp(Math.atan2(w.y - h.y, Math.hypot(dx, dz)), -.6, .7), clamp(y, -1.05, 1.05), 0, k); }

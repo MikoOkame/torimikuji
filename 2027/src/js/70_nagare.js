@@ -91,7 +91,10 @@ async function naosu(c){
 
 /* ---- 運勢ごとの、鳥のようす ---- */
 const YOSU = {大吉:{clip:'sing_hop', eye:'smile'}, 中吉:{clip:'sing', eye:'smile'}, 小吉:{clip:'idle', eye:null, f:[.05, 0, .32]}, 吉:{clip:'idle', eye:'smile', f:[.05, 0, 0]}, 末吉:{clip:'sit', eye:'half', f:[0, 0, 0]}, 凶:{clip:'idle', eye:'sad', f:[-.42, 0, 0]}};
+// 並んでいる間は、隣の鳥がいる側の翼をたたんでおく
+function narabiHane(L){ for (const b of L){ const x = L.filter(o=>o !== b).map(o=>(o.pos.x - b.pos.x)*Math.cos(b.yaw) - (o.pos.z - b.pos.z)*Math.sin(b.yaw)); b.tojiru(x.some(v=>v > 0), x.some(v=>v < 0)); } }
 function yorokobu(c, un){
+  narabiHane(minna(c));
   const u = UN[un].name, y = YOSU[u], live = ()=>NOW === c && STATE === 'result'; if (u === '大吉') for (let i = 0; i < 5; i++) wait(i*.34).then(()=>{ if (live()) fly.burst('kin', fromScreen(yoko() ? -.35 : 0, 1.06, CAM.d*.82), 14, {wide:yoko() ? .34 : .30, size:CAM.d*.82/2}); });
   minna(c).forEach(async (b, i)=>{ b.face(); await wait(i*.13); if (!live()) return;
     if (u === '凶'){ b.face(-.10, .55, 0, 11); await wait(.22); b.face(-.10, -.55, 0, 11); await wait(.24); b.face(-.10, .40, 0, 11); await wait(.22); if (!live()) return; } else if (u === '中吉'){ await b.once('hop_big', {sec:.42}); if (live()) await b.once('hop_big', {sec:.42}); if (!live()) return; } else if (u === '吉'){ await unazuku(b, 2); if (!live()) return; } else if (u === '小吉'){ await b.once('hop', {sec:.38}); if (!live()) return; }
@@ -102,14 +105,16 @@ function yorokobu(c, un){
 async function mouIchido(c){
   prepare(c); if (c.naosu) uragaki(c); const k = musubi.get(c.rec), from = k ? k.position.clone() : HOME[c.id].tip.getWorldPosition(v3()); STATE = 'trip'; if (k){ EDA.g.remove(k); musubi.delete(c.rec); fly.burst('yuki', from, 8); } SND.kami(4);
   kuji.set(1); kuji.flip = Math.PI; HOLD.mode = null; scene.attach(kuji.g); kuji.g.visible = true; kuji.g.position.copy(from); kuji.g.rotation.set(0, 0, 0); kuji.g.scale.setScalar(.35);
-  camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1; const A = ageru(1.15); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
+  camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1;
+  /* 鳥が先に降りて、紙は後を追う。枝の鳥のくちばしより手前へ離してから下ろす（まっすぐ下ろすと、枝の鳥と、降りていく鳥を突き抜ける） */
+  const A = wait(.90).then(()=>{ const G = ageru(1.0); GA.via = TEMAE; return G; }); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
 }
 
 /* ---- 枝に結ぶ ---- */
 const TEMAE = 1.22;                                       // 枝の鳥のくちばしより手前。ここを通して、結ぶ所の真正面から枝へ入れる
 async function musubiHe(){
   const c = NOW; if (!c || STATE !== 'result') return; STATE = 'trip'; UI.acts(false); const rec = c.rec, q = slotOf(rec);
-  for (const b of minna(c)){ b.eye = null; b.face(.30, 0, 0, 6); b.play('idle'); b.mite = null; }
+  for (const b of minna(c)){ b.eye = null; b.face(.30, 0, 0, 6); b.play('idle'); b.mite = null; b.tojiru(); }
   /* 細く畳む → 上がる → 枝へ → 巻く */
   SND.kami(4); GA.sway = 0; const h0 = GA.h; await tween(.60, k=>{ kuji.set(k*.985); GA.h = lerp(h0, h0*.55, k); });
   GA.on = false; const g = kuji.g, p0 = g.position.clone(), q0 = g.quaternion.clone(), s0 = g.scale.x, e = q.p.clone().add(v3(0, 0, q.r + .02)), kd = new QT().setFromEuler(new THREE.Euler(0, 0, Math.PI/2)); camGo({at:v3(clamp(q.p.x, -.42, .42), q.p.y - .03, q.p.z), w:.74, h:.90, yaw:0, el:.02, oy:0, ox:0}, 1.50); for (const b of minna(c)) b.ou(()=>g.position, 5);

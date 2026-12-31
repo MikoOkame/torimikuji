@@ -1,6 +1,6 @@
 // 測る道具（先に build.mjs。playwright が要る）。絵や音を直したら、渡す前に流す
 //   node tools/hakaru.mjs kasanari [yamagara suzume uso shimaenaga mejiro kagami mankai hinode omairi]
-//     通しで 1/15 秒ごとに、鳥どうし・鳥と物（くじ・五円玉・鈴緒・賽銭箱・縁・鳥居・三方）の重なりを測る。名前を渡さなければ九つとも
+//     通しで 1/15 秒ごとに、鳥どうし・鳥と物（くじ・五円玉・鈴緒・賽銭箱・縁・鳥居・三方）の重なりを測る。鳥は、引いて結んだ後、六つの運勢の結果も。名前を渡さなければ九つとも
 //   node tools/hakaru.mjs men
 //     同じ平面に重なった、色の違う面を探す。二つの面が前後を取り合って、カメラが動くたびにちらつく。出るのは、見えない向きの物も含む
 //   node tools/hakaru.mjs oto
@@ -39,21 +39,26 @@ function nakami(){
   const ita = (S, M, naka, k)=>{ const inv = M.clone().invert(), v = V(); let L = 0; for (const s of S){ const l = new Float32Array(s.n*3); for (let i = 0; i < s.n; i++) v.fromArray(s.a, i*3).applyMatrix4(inv).toArray(l, i*3); for (let t = 0; t < s.ix.length; t += 3){ const q = [0, 1, 2].map(j=>s.ix[t + j]*3), pt = []; for (let j = 0; j < 3; j++){ const a = q[j], b = q[(j + 1)%3], za = l[a + 2], zb = l[b + 2]; if ((za > 0) !== (zb > 0)){ const f = za/(za - zb); pt.push([l[a] + (l[b] - l[a])*f, l[a + 1] + (l[b + 1] - l[a + 1])*f]); } } if (pt.length < 2) continue; const [A, B] = pt, n = Math.hypot(B[0] - A[0], B[1] - A[1])*k; for (let j = 0; j < 8; j++){ const u = (j + .5)/8; if (naka(A[0] + (B[0] - A[0])*u, A[1] + (B[1] - A[1])*u)) L += n/8; } } } return L; };
   // 鳥と、箱・縄。皮の頂点が、いちばん深く入った所
   const fukasa = (S, f)=>{ let d = 0, w = ''; for (const s of S) for (let i = 0; i < s.n; i++){ const e = f(s.a[i*3], s.a[i*3 + 1], s.a[i*3 + 2]); if (e > d){ d = e; w = s.bui[i]; } } return [d, w]; };
-  // 進める。鳥の旅は、待つ所で触れて、結び終わるまで。演目は、最後の絵まで
-  const susumu = async (id, each)=>{ const e = ['kagami', 'mankai', 'hinode', 'omairi'].includes(id); let t = 0, k = 0, musunda = false, fin = 0; if (e) g.iwau(); else g.erabu(id); while (t < 110){ g.frame(1/30, false); t += 1/30; k++; await yy(); if (await each(t, k) === false) break; if (g.waiting) g.touched(); if (e && g.state === 'iwai'){ fin = fin || t; if (t > fin + .6) break; } if (g.state === 'result' && !musunda && !document.getElementById('acts').classList.contains('off')){ musunda = true; for (let i = 0; i < 40; i++) g.frame(1/30, false); t += 4/3; g.musubiHe(); } if (musunda && g.state !== 'result' && g.state !== 'trip'){ fin = t; break; } } return fin || t; };
+  // 進める。演目は、最後の絵まで。鳥の旅は、待つ所で触れて、結果を 4 秒見てから結ぶ。minaosu なら、そのあと六つの運勢を順に見直す（喜ぶ・しょげる動きは、運勢ごとに違う）
+  const susumu = async (id, each, minaosu = false)=>{
+    let t = 0, k = 0, ba = '', yame = false; const koma = async ()=>{ g.frame(1/30, false); t += 1/30; k++; await yy(); if (await each(t, k, ba) === false) yame = true; };
+    if (['kagami', 'mankai', 'hinode', 'omairi'].includes(id)){ g.iwau(); while (!yame && g.state !== 'iwai' && t < 40) await koma(); const fin = t; while (!yame && t < fin + .6) await koma(); return fin; }
+    const hiku = async ()=>{ const t0 = t; g.erabu(id); while (!yame && t < t0 + 90 && (g.state !== 'result' || document.getElementById('acts').classList.contains('off'))){ await koma(); if (g.waiting) g.touched(); } const t1 = t; while (!yame && t < t1 + 4) await koma(); if (yame) return; g.musubiHe(); while (!yame && t < t1 + 20 && (g.state === 'result' || g.state === 'trip')) await koma(); };
+    await hiku(); const fin = t; if (minaosu) for (let un = 0; un < g.UN.length && !yame; un++){ ba = '見直し ' + g.UN[un].name; g.SAVE.log[0].un = un; await hiku(); } return fin;
+  };
   window.__h = {g, V, kawa, futari, ita, fukasa, susumu, yy};
 }
 
 async function kasanari(id){
   const {b, p, err} = await open(id), r = await p.evaluate(async id=>{
-    const {g, V, kawa, futari, ita, fukasa, susumu} = __h, R = {}, S = -2.1, note = (n, t, v, x)=>{ const o = R[n] || (R[n] = {max:0, at:0, x:'', L:[]}); if (v > o.max) Object.assign(o, {max:v, at:t, x}); const s = o.L[o.L.length - 1]; if (s && t - s[1] < .2){ s[1] = t; if (v > s[2]){ s[2] = v; s[3] = x; } } else o.L.push([t, t, v, x]); };
+    const {g, V, kawa, futari, ita, fukasa, susumu} = __h, R = {}, S = -2.1; let ba = ''; const note = (n, t, v, x)=>{ x = [x, ba].filter(Boolean).join('、'); const o = R[n] || (R[n] = {max:0, at:0, x:'', L:[]}); if (v > o.max) Object.assign(o, {max:v, at:t, x}); const s = o.L[o.L.length - 1]; if (s && t - s[1] < .2){ s[1] = t; if (v > s[2]){ s[2] = v; s[3] = x; } } else o.L.push([t, t, v, x]); };
     const box = (x0, x1, y0, y1, z0, z1)=>(x, y, z)=>Math.min(x - x0, x1 - x, y - y0, y1 - y, z - z0, z1 - z), MONO = [['賽銭箱', box(-.215, .215, 0, .168, S + .692, S + .908), .010], ['社の縁', box(-.46, .46, 0, .2205, S - .34, S + .436), .010], ['鳥居の雪', (x, y, z)=>y < 1.09 || Math.abs(x) > .72 || Math.abs(z - .1) > .075 ? -1 : 1.147 + .075*Math.pow(Math.abs(x)/.72, 2.7) - y, .004], ...(id === 'kagami' ? [['三方', box(-.2025, .2025, .12, .186, 1.0275, 1.4325), .004]] : [])], na = b=>b.id + (!g.now || b === g.now.b ? '' : g.now.mates.includes(b) ? '（連れ）' : '（枝）');
-    const end = await susumu(id, (t, k)=>{ if (k%2) return; const L = g.birds.filter(b=>b.g.visible), memo = new Map(), kw = b=>memo.get(b) || memo.set(b, kawa(b)).get(b), chikai = (b, q, r)=>b.pos.distanceTo(q) < r;
+    const end = await susumu(id, (t, k, b)=>{ if (k%2) return; ba = b; const L = g.birds.filter(b=>b.g.visible), memo = new Map(), kw = b=>memo.get(b) || memo.set(b, kawa(b)).get(b), chikai = (b, q, r)=>b.pos.distanceTo(q) < r;
       for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (chikai(L[i], L[j].pos, .62)){ const o = futari(L[i], L[j], kw(L[i]), kw(L[j])); if (o) note(na(L[i]) + ' × ' + na(L[j]), t, ...o); }
       if (g.kuji.g.visible){ const q = g.kuji, s = q.g.scale, hh = q.fold > .9 ? .52/14 : Math.cos((1.6 + 87*q.fold)*Math.PI/180)*.26, M = (q.g.updateMatrixWorld(true), q.g.matrixWorld); for (const b of L) if (chikai(b, q.g.position, Math.hypot(.13*s.x, hh*s.y) + .35*b.s)){ const d = ita(kw(b), M, (x, y)=>Math.abs(x) < .13 && Math.abs(y) < hh, s.x); if (d > .004) note(na(b) + ' × くじ', t, d, ''); } }
       if (g.coin.visible && g.coin.parent){ g.coin.updateMatrixWorld(true); for (const b of L) if (chikai(b, g.coin.position, .45*b.s)){ const d = ita(kw(b), g.coin.matrixWorld, (x, y)=>{ const r = Math.hypot(x, y); return r < .040 && r > .0092; }, 1); if (d > .004) note(na(b) + ' × 五円玉', t, d, ''); } }
       for (const b of L){ if (Math.abs(b.pos.z - S - .64) < .6){ const P = []; for (let i = 1; i < 8; i++) for (let q = 0; q < 4; q++) P.push([g.HIMO.P[i].clone().lerp(g.HIMO.P[i + 1], q/4), i < 7 ? .021 : .026]); const [d, w] = fukasa(kw(b), (x, y, z)=>Math.max(...P.map(([q, r])=>r - Math.hypot(q.x - x, q.y - y, q.z - z)))); if (d > .006) note(na(b) + ' × 鈴緒', t, d, w); }
-        for (const [n, f, min] of MONO){ const [d, w] = fukasa(kw(b), f); if (d > min) note(na(b) + ' × ' + n, t, d, w); } } });
+        for (const [n, f, min] of MONO){ const [d, w] = fukasa(kw(b), f); if (d > min) note(na(b) + ' × ' + n, t, d, w); } } }, true);
     return {R, end}; }, id); await b.close();
   return `■ ${id}　${r.end.toFixed(1)} 秒${err.length ? '　誤り ' + err.join(' / ') : ''}\n` + (Object.entries(r.R).sort((a, b)=>b[1].max - a[1].max).map(([n, o])=>`  ${n}　最大 ${(o.max*1000).toFixed(0)}mm（${o.at.toFixed(1)} 秒）\n     ` + o.L.filter(s=>s[2] > o.max*.25).slice(0, 12).map(s=>`${s[0].toFixed(1)}〜${s[1].toFixed(1)} ${(s[2]*1000).toFixed(0)}mm${s[3] ? ' ' + s[3] : ''}`).join('｜')).join('\n') || '  重なり無し');
 }

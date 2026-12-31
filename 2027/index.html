@@ -847,9 +847,9 @@ class Bird {
     const sk = this.m.userData.v2.bird.skeleton, bone = n=>sk.bones.find(q=>q.name === n); this.neck = bone('neck'); this.head = bone('head'); this.tail = bone('tail');
     this.tip = pin(this.head, sk, BEAK); this.tt = pin(this.tail, sk, TAILTIP[b.wears.body] || TAILTIP[1]); this.long = b.wears.body === 4;
     this.kuchi = pin(this.head, sk, KUCHI); this.mune = munePts(id, this.m.userData.v2.bird).map(([k, p])=>[sk.bones[k], p]); this.tama = [...TAMA, ...(b.wears.body === 4 ? SIPPO4 : SIPPO)].map(([n, x, y, z, r, k])=>[pin(bone(n), sk, v3(x, y, z)), r, k]);
-    this.hane = ['L', 'R'].map((k, i)=>{ const f = bone(`wing_${k}_2`), h = bone(`wing_${k}_3`); return [f, h, pin(h, sk, v3(HANE.x*(i ? -1 : 1), HANE.y, HANE.z))]; }); this.te = [0, 1].map(()=>({k:0, p:[0, 0, 0, 0]})); this.mite = null;
-    this.mix = new THREE.AnimationMixer(this.m); this.acts = new Set(); this.blend = new Map(); this.yaw = 0; this.look = {p:0, y:0, r:0, tp:0, ty:0, tr:0, k:7}; this.eye = null; this.lift = 8; this.floor = 0; this.air = false; this.rate = 1; this.ue = null; this.nextIdle = 2 + hash(b.i*3 + 1)*4; this.free = false; this.rest = [this.neck, this.tail, ...this.hane.flatMap(h=>[h[0], h[1]])].map(o=>[o, o.quaternion.clone()]); this.play('idle', {fade:0});
-    this.mix.setTime(hash(b.i + 4)*1.9); this.yomu();
+    this.hane = ['L', 'R'].map((k, i)=>{ const f = bone(`wing_${k}_2`), h = bone(`wing_${k}_3`); return [f, h, pin(h, sk, v3(HANE.x*(i ? -1 : 1), HANE.y, HANE.z))]; }); this.te = [0, 1].map(()=>({k:0, p:[0, 0, 0, 0]})); this.tj = ['L', 'R'].map(k=>({k:0, to:0, b:[1, 2, 3, 4].map(n=>bone(`wing_${k}_${n}`))})); this.mite = null;
+    this.mix = new THREE.AnimationMixer(this.m); this.acts = new Set(); this.blend = new Map(); this.yaw = 0; this.look = {p:0, y:0, r:0, tp:0, ty:0, tr:0, k:7}; this.eye = null; this.lift = 8; this.floor = 0; this.air = false; this.rate = 1; this.ue = null; this.nextIdle = 2 + hash(b.i*3 + 1)*4; this.free = false; this.rest = [this.neck, this.tail, ...this.tj.flatMap(t=>t.b)].map(o=>[o, o.quaternion.clone()]); this.play('idle', {fade:0});
+    this.mix.setTime(hash(b.i + 4)*1.9); this.yomu(); for (const t of this.tj) t.q = t.b.map(o=>o.quaternion.clone());      // 待っている時の、たたんだ翼
   }
   // 首・尾・翼の「足す前の値」を、いまの骨から読み直す。mix.setTime・stopAllAction で姿勢を飛ばした時は、必ず呼ぶ
   yomu(){ for (const [o, q] of this.rest) q.copy(o.quaternion); }
@@ -866,7 +866,9 @@ class Bird {
     if (this.s === this.def.s) SKIN[this.id].userData.ue = this.ue !== null ? this.ue : Math.max(sstep(.45, .80, this.g.position.y), sstep(.50, 1.05, this.g.position.z));          // 止まり木と手前では、光を上から当てる（21_suisai.js の UE）
     for (const [o, f] of this.blend){ f.t += dt; const k = f.t >= f.dur ? 1 : sstep(0, 1, f.t/f.dur); o.setEffectiveWeight(f.from + (f.to - f.from)*k); if (k >= 1){ this.blend.delete(o); if (f.to === 0){ o.stop(); this.acts.delete(o); } } }
     // ミキサーは、値の変わらない骨を書き戻さない。首・尾・翼は、足す前の値に戻してから進める（でないと、足した分が毎フレーム積もる）
-    for (const [o, q] of this.rest) o.quaternion.copy(q); this.mix.update(dt*this.rate); for (const [o, q] of this.rest) q.copy(o.quaternion); this.g.rotation.y = this.yaw; this.g.updateMatrixWorld(true);
+    for (const [o, q] of this.rest) o.quaternion.copy(q); this.mix.update(dt*this.rate); for (const [o, q] of this.rest) q.copy(o.quaternion);
+    for (const t of this.tj){ t.k = damp(t.k, t.to, 10, dt); if (t.k > .002) t.b.forEach((o, j)=>o.quaternion.slerp(t.q[j], t.k)); }
+    this.g.rotation.y = this.yaw; this.g.updateMatrixWorld(true);
     for (let i = 0; i < 2; i++) if (this.te[i].k > .002) this.tsubasa(i);
     if (this.mite){ const w = this.mite(); if (w) this.watch(w, this.look.k); }
     /* 首：世界の向きで足す（p 上向き＋、y 左右、r かしげ） */
@@ -891,6 +893,8 @@ class Bird {
     const R = B2.map((_, j)=>{ const q = j ? sstep(0, .74, k) : sstep(.26, 1, k); return soto.clone().multiply(new QT().slerp(T[j].clone().multiply(mawasu(S[j], L[j], Math.PI, Math.PI*s).invert()), q)).multiply(mawasu(S[j], L[j], Math.PI*q, Math.PI*sstep(.45, 1, q)*s)); });      // 手首を先に折って、短くして通す（伸ばしたまま回すと、先が地面に潜る）
     f.quaternion.copy(f.parent.getWorldQuaternion(new QT()).invert().multiply(R[0])); f.updateMatrixWorld(true); h.quaternion.copy(R[0].clone().invert().multiply(R[1])); h.updateMatrixWorld(true);
   }
+  // 動きが翼を広げても、たたんだままにする側（左, 右）。隣に鳥がいる側を広げると、その体を突き抜ける
+  tojiru(l = false, r = false){ this.tj[0].to = +l; this.tj[1].to = +r; }
   face(p = 0, y = 0, r = 0, k = 7){ Object.assign(this.look, {tp:p, ty:y, tr:r, k}); }
   // 世界の一点を見る（首は 60° まで）
   watch(w, k = 5){ const h = this.head.getWorldPosition(_p), dx = w.x - h.x, dz = w.z - h.z; let y = Math.atan2(dx, dz) - this.yaw; y = Math.atan2(Math.sin(y), Math.cos(y)); this.face(clamp(Math.atan2(w.y - h.y, Math.hypot(dx, dz)), -.6, .7), clamp(y, -1.05, 1.05), 0, k); }
@@ -1846,7 +1850,10 @@ async function naosu(c){
 
 /* ---- 運勢ごとの、鳥のようす ---- */
 const YOSU = {大吉:{clip:'sing_hop', eye:'smile'}, 中吉:{clip:'sing', eye:'smile'}, 小吉:{clip:'idle', eye:null, f:[.05, 0, .32]}, 吉:{clip:'idle', eye:'smile', f:[.05, 0, 0]}, 末吉:{clip:'sit', eye:'half', f:[0, 0, 0]}, 凶:{clip:'idle', eye:'sad', f:[-.42, 0, 0]}};
+// 並んでいる間は、隣の鳥がいる側の翼をたたんでおく
+function narabiHane(L){ for (const b of L){ const x = L.filter(o=>o !== b).map(o=>(o.pos.x - b.pos.x)*Math.cos(b.yaw) - (o.pos.z - b.pos.z)*Math.sin(b.yaw)); b.tojiru(x.some(v=>v > 0), x.some(v=>v < 0)); } }
 function yorokobu(c, un){
+  narabiHane(minna(c));
   const u = UN[un].name, y = YOSU[u], live = ()=>NOW === c && STATE === 'result'; if (u === '大吉') for (let i = 0; i < 5; i++) wait(i*.34).then(()=>{ if (live()) fly.burst('kin', fromScreen(yoko() ? -.35 : 0, 1.06, CAM.d*.82), 14, {wide:yoko() ? .34 : .30, size:CAM.d*.82/2}); });
   minna(c).forEach(async (b, i)=>{ b.face(); await wait(i*.13); if (!live()) return;
     if (u === '凶'){ b.face(-.10, .55, 0, 11); await wait(.22); b.face(-.10, -.55, 0, 11); await wait(.24); b.face(-.10, .40, 0, 11); await wait(.22); if (!live()) return; } else if (u === '中吉'){ await b.once('hop_big', {sec:.42}); if (live()) await b.once('hop_big', {sec:.42}); if (!live()) return; } else if (u === '吉'){ await unazuku(b, 2); if (!live()) return; } else if (u === '小吉'){ await b.once('hop', {sec:.38}); if (!live()) return; }
@@ -1857,14 +1864,16 @@ function yorokobu(c, un){
 async function mouIchido(c){
   prepare(c); if (c.naosu) uragaki(c); const k = musubi.get(c.rec), from = k ? k.position.clone() : HOME[c.id].tip.getWorldPosition(v3()); STATE = 'trip'; if (k){ EDA.g.remove(k); musubi.delete(c.rec); fly.burst('yuki', from, 8); } SND.kami(4);
   kuji.set(1); kuji.flip = Math.PI; HOLD.mode = null; scene.attach(kuji.g); kuji.g.visible = true; kuji.g.position.copy(from); kuji.g.rotation.set(0, 0, 0); kuji.g.scale.setScalar(.35);
-  camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1; const A = ageru(1.15); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
+  camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1;
+  /* 鳥が先に降りて、紙は後を追う。枝の鳥のくちばしより手前へ離してから下ろす（まっすぐ下ろすと、枝の鳥と、降りていく鳥を突き抜ける） */
+  const A = wait(.90).then(()=>{ const G = ageru(1.0); GA.via = TEMAE; return G; }); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
 }
 
 /* ---- 枝に結ぶ ---- */
 const TEMAE = 1.22;                                       // 枝の鳥のくちばしより手前。ここを通して、結ぶ所の真正面から枝へ入れる
 async function musubiHe(){
   const c = NOW; if (!c || STATE !== 'result') return; STATE = 'trip'; UI.acts(false); const rec = c.rec, q = slotOf(rec);
-  for (const b of minna(c)){ b.eye = null; b.face(.30, 0, 0, 6); b.play('idle'); b.mite = null; }
+  for (const b of minna(c)){ b.eye = null; b.face(.30, 0, 0, 6); b.play('idle'); b.mite = null; b.tojiru(); }
   /* 細く畳む → 上がる → 枝へ → 巻く */
   SND.kami(4); GA.sway = 0; const h0 = GA.h; await tween(.60, k=>{ kuji.set(k*.985); GA.h = lerp(h0, h0*.55, k); });
   GA.on = false; const g = kuji.g, p0 = g.position.clone(), q0 = g.quaternion.clone(), s0 = g.scale.x, e = q.p.clone().add(v3(0, 0, q.r + .02)), kd = new QT().setFromEuler(new THREE.Euler(0, 0, Math.PI/2)); camGo({at:v3(clamp(q.p.x, -.42, .42), q.p.y - .03, q.p.z), w:.74, h:.90, yaw:0, el:.02, oy:0, ox:0}, 1.50); for (const b of minna(c)) b.ou(()=>g.position, 5);
