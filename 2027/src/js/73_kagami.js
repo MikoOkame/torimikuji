@@ -18,7 +18,7 @@
   /* 三方・敷き紙（四方紅）・裏白・橙 */
   function tsukuru(){
     G = new THREE.Group(); G.position.set(0, 0, Z0); scene.add(G); const k = new Kit(), KI = 0xe3c79c, KI2 = 0xd4b385, W = .405, D = .236, R = W/2, Y = .1875, H = .345, w = H - R;
-    k.box(D, .134, D, KI, at(0, .067, 0), .004); k.box(D + .024, .012, D + .024, KI2, at(0, .136, 0), .003); k.box(W, .013, W, KI, at(0, .148, 0), .003); for (const s of [-1, 1]){ k.box(W, .040, .012, KI, at(0, .165, s*(R - .006)), .003); k.box(.012, .040, W - .024, KI2, at(s*(R - .006), .165, 0), .003); }
+    k.box(D, .134, D, KI, at(0, .067, 0), .004); k.box(D + .024, .012, D + .024, KI2, at(0, .136, 0), .003); k.box(W - .006, .013, W - .006, KI, at(0, .148, 0), .003); for (const s of [-1, 1]){ k.box(W, .040, .012, KI, at(0, .165, s*(R - .006)), .003); k.box(.012, .040, W - .024, KI2, at(s*(R - .006), .165, 0), .003); }
     for (const a of [0, Math.PI/2, -Math.PI/2]){ const f = []; for (let i = 0; i < 20; i++){ const q = i/20*TAU, r = .037*(1 + .42*Math.pow(Math.max(0, Math.cos(q)), 14)); f.push([-Math.sin(q)*r, Math.cos(q)*r, 0]); } k.add(polys([f]), 0x6b4b3a, new M4().makeRotationY(a).multiply(at(0, .062, D/2 + .0016))); }       // 胴のくり抜き
     k.mesh({mott:.18, grain:.10}, G);
     const p = new Kit(), KA = 0xfffaf0, BE = 0xd0432f, both = (f, c)=>p.add(polys([f, f.slice().reverse()]), c); const ue = [[w, R], [R, w], [R, -w], [w, -R], [-w, -R], [-R, -w], [-R, w], [-w, R]].map(([x, z])=>[x, Y, z]); p.add(polys([ue]), KA);

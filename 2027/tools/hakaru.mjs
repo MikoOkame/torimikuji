@@ -1,6 +1,8 @@
 // 測る道具（先に build.mjs。playwright が要る）。絵や音を直したら、渡す前に流す
 //   node tools/hakaru.mjs kasanari [yamagara suzume uso shimaenaga mejiro kagami mankai hinode omairi]
 //     通しで 1/15 秒ごとに、鳥どうし・鳥と物（くじ・五円玉・鈴緒・賽銭箱・縁・鳥居・三方）の重なりを測る。名前を渡さなければ九つとも
+//   node tools/hakaru.mjs men
+//     同じ平面に重なった、色の違う面を探す。二つの面が前後を取り合って、カメラが動くたびにちらつく。出るのは、見えない向きの物も含む
 //   node tools/hakaru.mjs oto
 //     効果音を一つずつ鳴らして、曲と同じ測り方で大きさを並べる（0.05 秒ごとの大きさの、いちばん大きい所）
 //   node tools/hakaru.mjs narabe 出力.jpg 鳥か演目 始 終 刻み [列 7] [横 390] [縦 844] [運勢 中吉]
@@ -56,6 +58,21 @@ async function kasanari(id){
   return `■ ${id}　${r.end.toFixed(1)} 秒${err.length ? '　誤り ' + err.join(' / ') : ''}\n` + (Object.entries(r.R).sort((a, b)=>b[1].max - a[1].max).map(([n, o])=>`  ${n}　最大 ${(o.max*1000).toFixed(0)}mm（${o.at.toFixed(1)} 秒）\n     ` + o.L.filter(s=>s[2] > o.max*.25).slice(0, 12).map(s=>`${s[0].toFixed(1)}〜${s[1].toFixed(1)} ${(s[2]*1000).toFixed(0)}mm${s[3] ? ' ' + s[3] : ''}`).join('｜')).join('\n') || '  重なり無し');
 }
 
+async function men(id){                                    // 三角形を、乗っている平面ごとに分けて、同じ平面の中で重なる組を探す。鳥（動く皮）と透ける物は見ない
+  const {b, p, err} = await open(id, {W:200, H:430}), r = await p.evaluate(async id=>{
+    const {g, V, susumu} = __h, T = g.THREE, tri = [], mono = [], M = new T.Matrix4(), W = new T.Matrix4(); if (g.JIN.naka) g.JIN.naka(1); if (id !== 'yamagara') await susumu(id, ()=>{}); g.scene.updateMatrixWorld(true);
+    g.scene.traverse(o=>{ const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!o.isMesh || o.isSkinnedMesh || m.transparent || m.isShaderMaterial || !m.depthWrite) return; const {position:P, color:C} = o.geometry.attributes, I = o.geometry.index, n = I ? I.count : P.count, k = mono.push({map:!!m.map, ryo:m.side === T.DoubleSide}) - 1;
+      for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++){ W.copy(o.matrixWorld); if (o.isInstancedMesh){ o.getMatrixAt(i, M); W.multiply(M); } for (let t = 0; t < n; t += 3){ const q = [0, 1, 2].map(j=>I ? I.getX(t + j) : t + j), a = q.map(j=>V().fromBufferAttribute(P, j).applyMatrix4(W)), N = a[1].clone().sub(a[0]).cross(a[2].clone().sub(a[0])); if (N.lengthSq() < 1e-18) continue; N.normalize(); const c = [m.color.r, m.color.g, m.color.b]; if (C) for (const j of [0, 1, 2]) c[j] *= q.reduce((s, v)=>s + C.array[v*C.itemSize + j], 0)/3*(C.normalized ? 1/255 : 1); tri.push({a, N, d:N.dot(a[0]), k, c}); } } });
+    const H = new Map(), futatu = (v, w)=>[Math.floor(v/w), Math.floor(v/w) + 1]; tri.forEach((t, i)=>{ const {x, y, z} = t.N, s = (Math.abs(x) > 1e-3 ? x : Math.abs(y) > 1e-3 ? y : z) < 0 ? -1 : 1; for (const X of futatu(x*s, .02)) for (const Y of futatu(y*s, .02)) for (const Z of futatu(z*s, .02)) for (const D of futatu(t.d*s, .002)){ const k = [X, Y, Z, D].join(); if (H.has(k)) H.get(k).push(i); else H.set(k, [i]); } });
+    const men = q=>{ let s = 0; q.forEach((a, i)=>{ const b = q[(i + 1)%q.length]; s += a[0]*b[1] - b[0]*a[1]; }); return s/2; };
+    const kasanari = (P, Q)=>{ if (men(Q) < 0) Q = [...Q].reverse(); for (let i = 0; i < Q.length && P.length; i++){ const a = Q[i], b = Q[(i + 1)%Q.length], f = p=>(b[0] - a[0])*(p[1] - a[1]) - (b[1] - a[1])*(p[0] - a[0]), o = []; P.forEach((c, j)=>{ const d = P[(j + 1)%P.length], x = f(c), y = f(d); if (x >= 0) o.push(c); if ((x >= 0) !== (y >= 0)) o.push([0, 1].map(e=>c[e] + (d[e] - c[e])*x/(x - y))); }); P = o; } return P; };
+    const mita = new Set(), out = new Map(); for (const L of H.values()) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++){ const k = L[i]*1e6 + L[j], A = tri[L[i]], B = tri[L[j]]; if (mita.has(k)) continue; mita.add(k); const m = mono[A.k], n = mono[B.k], iro = Math.max(...A.c.map((v, e)=>Math.abs(v - B.c[e]))); if (iro < .04 && !(m !== n && (m.map || n.map))) continue; const dot = A.N.dot(B.N); if (Math.abs(dot) < .9998 || dot < 0 && !m.ryo && !n.ryo) continue;
+      const U = (Math.abs(A.N.x) < .9 ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 1, 0)).cross(A.N).normalize(), R = A.N.clone().cross(U), S = [A, B].map(t=>t.a.map(q=>[q.dot(U), q.dot(R)])), P = kasanari(...S), ar = P.length > 2 ? Math.abs(men(P)) : 0; if (ar < 1e-6) continue; const c = [0, 1].map(e=>P.reduce((s, q)=>s + q[e], 0)/P.length), at = U.multiplyScalar(c[0]).addScaledVector(R, c[1]).addScaledVector(A.N, A.d); if (Math.abs(B.N.dot(at) - B.d) > .0003) continue;
+      const iroNo = t=>(mono[t.k].map ? '絵つき ' : '') + '#' + new T.Color(...t.c).getHexString(), key = [iroNo(A), iroNo(B)].sort().join(' と '), o = out.get(key) || out.set(key, {ar:0, at:at.toArray().map(v=>v.toFixed(2)).join(', '), N:A.N.toArray().map(v=>v.toFixed(1)).join(', ')}).get(key); o.ar += ar; }
+    return {n:tri.length, L:[...out].sort((a, b)=>b[1].ar - a[1].ar)}; }, id); await b.close();
+  return `■ ${id === 'yamagara' ? '枝の前と社の中' : id}　三角形 ${r.n}${err.length ? '　誤り ' + err.join(' / ') : ''}\n` + (r.L.slice(0, 20).map(([k, o])=>`  ${(o.ar*1e4).toFixed(1)} cm²　${k}　（${o.at}）向き（${o.N}）`).join('\n') || '  重なり無し');
+}
+
 async function oto(){                                      // 音は、時計を手で進めたオフラインの環境で鳴らす
   const {b, p, err} = await open('yamagara', {W:200, H:300, init:()=>{ const O = window.OfflineAudioContext; window.__t = 0; class F extends O { get state(){ return 'running'; } resume(){ return Promise.resolve(); } suspend(){ return Promise.resolve(); } get currentTime(){ return window.__t; } } window.AudioContext = function(){ return window.__ac = new F(2, 44100*118, 44100); }; }});
   const r = await p.evaluate(async ()=>{ const g = __g, S = g.SND, K = g.KYOKU, EV = K.EV.splice(0, K.EV.length, {t:1e6, p:'koto', m:[60], d:.1, v:0}); S.init(); let T0 = 0; const D = 2.6, N = 44100, W = 2205;      // 曲は、譜面を抜いて止めておき、最後にまとめて鳴らす
@@ -73,8 +90,9 @@ async function narabe(out, id, a, z, d, N = 7, W = 390, H = 844, un = '中吉'){
   fs.writeFileSync(out, Buffer.from(u.split(',')[1], 'base64')); console.log(out + ' に並べた' + (err.length ? '　誤り ' + err.join(' / ') : ''));
 }
 
-const [nani, ...q] = process.argv.slice(2), ALL = [...TORI, ...ENMOKU];
+const [nani, ...q] = process.argv.slice(2), ALL = [...TORI, ...ENMOKU], mittu = (l, f)=>Promise.all([0, 1, 2].map(async ()=>{ while (l.length) console.log(await f(l.shift())); }));      // 三つ同時に
 if (nani === 'oto') await oto();
+else if (nani === 'men') await mittu(['yamagara', ...ENMOKU], men);
 else if (nani === 'narabe' && q.length >= 5 && ALL.includes(q[1])) await narabe(...q);
-else if (nani === 'kasanari'){ const L = q.filter(n=>ALL.includes(n)), l = L.length ? L : ALL.slice(); await Promise.all([0, 1, 2].map(async ()=>{ while (l.length) console.log(await kasanari(l.shift())); })); }
-else console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 8).join('\n'));
+else if (nani === 'kasanari'){ const L = q.filter(n=>ALL.includes(n)); await mittu(L.length ? L : [...ALL], kasanari); }
+else console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 10).join('\n'));
