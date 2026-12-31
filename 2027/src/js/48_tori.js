@@ -6,10 +6,11 @@
      kaeru  くじを持って戻り、差し出す
    お参りの順は五羽とも同じで、性格のちがいを所作に出す
    ===================================================================== */
+const EDAKARA = {muki:.3, tobi:true, arc:.04};              // 枝の前（deru）から、下の受け渡しの所へ降りる時
 const SCRIPT = {
   /* ヤマガラ：手際がいい。昔この芸をやっていた鳥。賽銭は、高く放ってすき間へまっすぐ落とす */
   yamagara:{ wide:.50,
-    async kuru(c){ await c.b.fly(MARK, {sec:1.05, land:.75}); },
+    async kuru(c){ await c.b.fly(MARK, {sec:1.05, land:.75, ...EDAKARA}); },
     async uke(c){ const b = c.b; await ojigi(b, {d:.42, down:.26, hold:.10, up:.28, eye:null}); await tsumamu(b); await wait(.20); await unazuku(b, 1, .14); },
     async hiku(c){ const b = c.b; await ikuMichi(b, {stride:.25, pace:1.04}); hakogoshi({sec:3.4}); await wait(.55);
       const N = nageru(b, {hi:.30, sec:1.15, x0:0, hane:[], koro:0, mawaru:4, mita:[], ato:.25}); await wait(.72); b.eye = 'cool'; b.face(.16, -.85, 0, 6); await N; b.eye = null; b.face(0, 0, 0, 8); await wait(.12); await unazuku(b, 1, .17);      // 落ちる所を見ない
@@ -22,7 +23,7 @@ const SCRIPT = {
   /* スズメ：三羽で取り合う。お参りも、三羽そろわない */
   suzume:{ wide:.80,
     async kuru(c){ const b = c.b, m = c.mates = [hatch('suzume', .94), hatch('suzume', 1.03)]; m[0].set(v3(-1.1, 1.05, 1.9), 1.2); m[1].set(v3(1.2, 1.25, 1.7), -1.2);
-      const l = wait(.60).then(()=>m[0].fly(v3(-.234, 0, MARK.z + .02), {sec:.85, yaw:.45, land:.6, arc:.05})), r = wait(1.0).then(()=>m[1].fly(v3(.242, 0, MARK.z + .01), {sec:.85, yaw:-.45, land:.6, arc:.05})); await b.fly(MARK, {sec:1.05, land:.7, arc:.02}); c.later = Promise.all([l, r]); },
+      const l = wait(.60).then(()=>m[0].fly(v3(-.43, 0, MARK.z + .02), {sec:.85, yaw:.45, land:.6, arc:.05})).then(()=>m[0].hop(v3(-.234, 0, MARK.z + .02), {sec:.28})).then(()=>m[0].play('idle')), r = wait(1.0).then(()=>m[1].fly(v3(.45, 0, MARK.z + .01), {sec:.85, yaw:-.45, land:.6, arc:.05})).then(()=>m[1].hop(v3(.242, 0, MARK.z + .01), {sec:.30})).then(()=>m[1].play('idle')); await b.fly(MARK, {sec:1.05, land:.7, ...EDAKARA}); c.later = Promise.all([l, r]); },
     async uke(c){ const [a, l, r] = minna(c), all = [a, l, r]; await c.later; for (const b of all) b.ou(()=>coin.position, 10); await wait(.35); a.ou(null, 14); await tsumamu(a, {ma:.18}); await wait(.18);
       const watasu = async (from, to)=>{ from.ou(null, 20); from.face(.36, 0, 0, 20); await wait(.11); from.ou(()=>coin.position, 12); wait(.26).then(()=>to.ou(null, 12)); await uketoru(to); };
       l.play('alert', {fade:.1}); r.play('alert', {fade:.1}); await watasu(a, l); a.play('alert', {fade:.08}); l.play('hop', {loop:false, fade:.05, speed:1.4}); await wait(.16); await watasu(l, r); l.play('hop_big', {loop:false, fade:.05, speed:1.4}); await wait(.20); await watasu(r, a); a.play('idle'); for (const b of all) b.ou(null); l.play('idle'); r.play('idle'); await wait(.2); },
@@ -39,13 +40,13 @@ const SCRIPT = {
       /* 端をくわえて引っぱり合う */
       l.play('idle'); r.play('idle'); r.face(); await Promise.all([a.hop(v3(-.135, 0, Z_SHA + 1.24), {sec:.34, yaw:.55}), r.hop(v3(.165, 0, Z_SHA + 1.24), {sec:.34, yaw:-.55})]); r.face(-.10, 0, 0, 12); camCut({p:v3(.24, .33, Z_SHA + 2.45), to:v3(.015, .135, Z_SHA + 1.24), w:.345, fov:24}, {p:v3(.14, .30, Z_SHA + 2.35), to:v3(.015, .135, Z_SHA + 1.24), w:.345, fov:24}, 2.6); await futari(a, r, .22); l.watch(v3(0, .2, Z_SHA + 1.3)); l.play('alert');
       for (let i = 0; i < 5; i++){ const s = i%2 ? 1 : -1; SND.kami(1); a.face(.10, 0, .34*s, 18); r.face(.10, 0, .34*s, 18); await Promise.all([a, r].map(b=>b.hop(b.pos.clone().add(v3((i ? .052 : .026)*s, 0, 0)), {sec:.24, sound:i%2}))); await wait(.05); } a.face(); r.face(); l.play('idle'); l.face(); wait(.42).then(()=>camBack(.95)); },
-    async kaeru(c){ const [a, l, r] = minna(c), o = {stride:.24, pace:1.02}; const D = wait(.30).then(()=>l.hop(v3(0, 0, Z_SHA + 1.27), {sec:.46, big:true})).then(()=>l.go(v3(0, 0, MARK.z - .31), {yaw:0, stride:.27, pace:1.16}));      // 二羽の間の、後ろをついてくる
+    async kaeru(c){ const [a, l, r] = minna(c), o = {stride:.24, pace:1.02}; const D = wait(.85).then(()=>l.hop(v3(0, 0, Z_SHA + 1.27), {sec:.46, big:true})).then(()=>l.go(v3(0, 0, MARK.z - .31), {yaw:0, stride:.27, pace:1.30}));      // 二羽の間の、後ろをついてくる
       await Promise.all([a.go(v3(-.15, 0, MARK.z - .01), {yaw:.12, ...o}), r.go(v3(.15, 0, MARK.z - .01), {yaw:-.12, ...o})]); await D; await wait(.1); l.face(.25, 0, 0, 6); },
   },
 
   /* ウソ：ふくれて、すましている。神さまの前でも会釈で済ます。何でも大吉に替える（替える所は 70_nagare.js） */
   uso:{ wide:.52,
-    async kuru(c){ await c.b.fly(MARK, {sec:1.25, land:.95}); await wait(.15); },
+    async kuru(c){ await c.b.fly(MARK, {sec:1.25, land:.95, ...EDAKARA}); await wait(.15); },
     async uke(c){ const b = c.b; b.face(-.4, 0, 0, 7); await wait(.45); b.eye = 'half'; b.face(.05, 0, 0, 7); await wait(.35); await tsumamu(b, {ma:.26, sec:.34}); b.eye = 'cool'; b.face(.18, .28, .10, 6); await wait(.75); b.face(); b.eye = null; await wait(.15); },
     async hiku(c){ const b = c.b; await ikuMichi(b, {stride:.23, pace:.94}); hakogoshi({sec:5.4}); await wait(.65); b.eye = 'half';
       await nageru(b, {hi:.13, sec:.56, x0:.100, hane:[[.030, .23, -.022]], x1:-.060, koro:1.75, ato:.15}); b.eye = 'cool'; b.face(.24, 0, 0, 5); await wait(.55); b.face();
@@ -59,7 +60,7 @@ const SCRIPT = {
 
   /* シマエナガ：小さい。賽銭箱の向こうが見えず、鈴緒には飛びつき、体より大きいくじを引きずる */
   shimaenaga:{ wide:.42,
-    async kuru(c){ await c.b.fly(MARK, {sec:1.05, land:.7, arc:.30}); c.b.watch(camera.position, 6); },
+    async kuru(c){ await c.b.fly(MARK, {sec:1.05, land:.7, ...EDAKARA, arc:.16}); c.b.watch(camera.position, 6); },
     /* 五円玉より人の顔を見る。腹に当ててみても、こっちを見ている */
     async uke(c){ const b = c.b; b.watch(camera.position, 8); await wait(.35); coin.userData.idle = 0; const p = coin.position.clone(), q = coin.quaternion.clone(), to = v3(0, .082*b.s + .012, MARK.z + .087*b.s + .0075);
       const tsuku = async k=>{ await tween(.28, t=>{ coin.position.lerpVectors(p, to, t); coin.quaternion.copy(q).slerp(new QT(), t); }); SND.coin(2); b.face(b.look.tp, b.look.ty, .28*k, 12); b.play('hop', {loop:false, fade:.05, speed:1.8}); await tween(.30, t=>coin.position.lerpVectors(to, p, t)); b.play('idle'); await wait(.26); };
@@ -85,7 +86,7 @@ const SCRIPT = {
 
   /* メジロ：二羽でくっついて来て、二羽で持って帰る。何をするのも、ぴったり同じ */
   mejiro:{ wide:.56,
-    async kuru(c){ const b = c.b, m = hatch('mejiro', .97); c.mates = [m]; m.set(v3(1.1, 1.3, 1.6), -1.2); const M = wait(.5).then(()=>m.fly(v3(.20, 0, MARK.z), {sec:.95, yaw:-.1, land:.65, arc:.05})); await b.fly(v3(-.085, 0, MARK.z), {sec:1.0, land:.65}); c.later = M.then(()=>m.hop(v3(.083, 0, MARK.z), {sec:.30, yaw:0})).then(()=>{ m.play('idle'); b.hop(v3(-.095, 0, MARK.z), {sec:.24}).then(()=>b.play('idle')); }); },   // 押し合って並ぶ
+    async kuru(c){ const b = c.b, m = hatch('mejiro', .97); c.mates = [m]; m.set(v3(1.1, 1.3, 1.6), -1.2); const M = wait(.5).then(()=>m.fly(v3(.20, 0, MARK.z), {sec:.95, yaw:-.1, land:.65, arc:.05})); await b.fly(v3(-.085, 0, MARK.z), {sec:1.0, land:.65, ...EDAKARA}); c.later = M.then(()=>m.hop(v3(.083, 0, MARK.z), {sec:.30, yaw:0})).then(()=>{ m.play('idle'); b.hop(v3(-.095, 0, MARK.z), {sec:.24}).then(()=>b.play('idle')); }); },   // 押し合って並ぶ
     async uke(c){ const [a, m] = minna(c); await c.later; await wait(.2); a.ou(()=>coin.position, 8); m.ou(()=>coin.position, 8); await wait(.45); a.ou(null, 12); a.face(-.42, .36, 0, 12); await tsumamu(a, {down:-.42, ma:.20}); m.ou(null); m.face(-.05, -.7, -.2, 8); a.face(0, .15, .2, 8); await wait(.55); a.face(); m.face(); await wait(.15); },
     /* X：行きは、立っている所より外へ。内側へ回ると、くわえた五円玉が隣に当たる */
     async hiku(c){ const [a, m] = minna(c), both = f=>Promise.all([a, m].map(f)), X = b=>b === a ? -.100 : .100; await both(b=>b.go(POS.mae(b.s, X(b)), {stride:.27, pace:1.0, yaw:Math.PI, mawari:b === a ? 1 : -1})); hakogoshi({w:.21, sec:5}); await wait(.55);

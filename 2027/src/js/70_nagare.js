@@ -47,7 +47,7 @@ async function erabu(id){
   if (STATE !== 'home') return; STATE = 'trip'; SND.init(); UI.home(false);
   const b = HOME[id], rec = SAVE.of(id), c = NOW = {id, b, mates:[], rec, again:!!rec, un:rec ? rec.un : 0}; b.free = false; b.face(); b.eye = null; EDA.tags[id].userData.kv = 1.6;
   if (rec) return mouIchido(c);
-  b.play('hop_big', {loop:false, fade:.06}); await wait(.34); camGo(markShot(c), 1.5); await SCRIPT[id].kuru(c);
+  await b.deru(); camGo(markShot(c), 1.5); await SCRIPT[id].kuru(c);
   /* 渡す */
   STATE = 'coin'; await Promise.all([coinCome(b.s), wait(.35).then(()=>UI.say(FUMI.say.coin))]); await fureru(); UI.say(null); STATE = 'trip';
   c.un = draw(); c.rec = SAVE.add(id, c.un); prepare(c);                                    // くじは渡した時に決まる。途中で閉じても、同じくじが残る
@@ -102,7 +102,7 @@ function yorokobu(c, un){
 async function mouIchido(c){
   prepare(c); if (c.naosu) uragaki(c); const k = musubi.get(c.rec), from = k ? k.position.clone() : HOME[c.id].tip.getWorldPosition(v3()); STATE = 'trip'; if (k){ EDA.g.remove(k); musubi.delete(c.rec); fly.burst('yuki', from, 8); } SND.kami(4);
   kuji.set(1); kuji.flip = Math.PI; HOLD.mode = null; scene.attach(kuji.g); kuji.g.visible = true; kuji.g.position.copy(from); kuji.g.rotation.set(0, 0, 0); kuji.g.scale.setScalar(.35);
-  camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1; const A = ageru(1.15); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
+  camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1; const A = ageru(1.15); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
 }
 
 /* ---- 枝に結ぶ ---- */
@@ -117,7 +117,7 @@ async function musubiHe(){
   SND.kami(4); await tween(.46, k=>{ const a = k*TAU*1.25; g.position.set(e.x, q.p.y + Math.sin(a)*(q.r + .02), q.p.z + Math.cos(a)*(q.r + .02)); g.rotation.set(-a, 0, Math.PI/2); g.scale.multiplyScalar(.98); });
   g.visible = false; SAVE.tie(rec); musubu(rec, true); SND.kami(5); fly.burst('yuki', q.p, 12, {wide:.07}); fly.burst('ume', q.p.clone().add(v3(0, .06, .04)), 5, {wide:.12}); fuda(c.id); for (const b of minna(c)) b.ou(null, 6);
   /* 結び終わってから、鳥が枝へ帰る */
-  const home = Promise.all([(async ()=>{ await wait(.30); await c.b.fly(EDA.perch[c.id].p, {sec:1.15, yaw:EDA.perch[c.id].yaw, land:.75, arc:c.id === 'suzume' ? .03 : .12}); c.b.air = true; })(), ...c.mates.map(async (m, i)=>{ const x = m.pos.x > .05 ? 1 : -1; await wait(x > 0 ? .45 : .90); await m.fly(v3(x*2.0, 1.5 + i*.2, 2.4), {sec:1.2, yaw:x*1.3, arc:.1, land:.3}); m.gone(); })]);      // 連れは、立っている側へ抜ける
+  const home = Promise.all([(async ()=>{ await wait(.30); await c.b.modoru(EDA.perch[c.id]); })(), ...c.mates.map(async (m, i)=>{ const x = m.pos.x > .05 ? 1 : -1; await wait(x > 0 ? .45 : .90); await m.fly(v3(x*2.0, 1.5 + i*.2, 2.4), {sec:1.2, yaw:x*1.3, arc:.1, land:.3}); m.gone(); })]);      // 連れは、立っている側へ抜ける
   await wait(.55); await Promise.all([home, camGo(SHOT.home, 1.35)]); NOW = null; SAVE.sorotta && !SAVE.iwai.mi ? iwau() : ieHe();
 }
 function fuda(id, kick = true){ const r = SAVE.of(id); EDA.mark(id, r ? (id === 'uso' ? DAIKICHI : r.un) : null); if (kick && r) EDA.tags[id].userData.kv = 2.2; }
