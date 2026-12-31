@@ -27,6 +27,11 @@ function ashiato(x, cx, cy, r, col, rot = 0){ x.save(); x.translate(cx, cy); x.r
 // 大きな運勢の字。二字は縦に、一字は少し大きく
 function daiji(x, name, cx, y0, y1, color){ const a = [...name], s = a.length > 1 ? (y1 - y0)/2.12 : (y1 - y0)*.70, g = s*1.03; x.fillStyle = color; x.font = `800 ${s}px Miku`; x.textAlign = 'center'; x.textBaseline = 'middle'; const top = (y0 + y1)/2 - (a.length - 1)*g/2; a.forEach((c, i)=>x.fillText(c, cx, top + i*g - s*.012)); }
 
+/* ---- 鳥の絵（N、2026-12-31）。種類ではなく、運勢で表情を分ける。白地に墨色の、透けない絵なので、乗算で紙に刷り込む（半透明の画素を通さない） ---- */
+const KAO = {大吉:'daikichi', 中吉:'nikkori', 小吉:'nikkori', 吉:'sumashi', 末吉:'sumashi', 凶:'kyo'}, KAO_S = {daikichi:.535, nikkori:.60, sumashi:.60, kyo:.545}, kaoE = {};
+const loadKao = ()=>Promise.all(Object.keys(DATA.kao).map(async k=>{ kaoE[k] = await loadImg('data:image/png;base64,' + DATA.kao[k]); }));
+function kaoSuru(x, name, cx, y){ const k = KAO[name], e = kaoE[k], w = Math.round(e.width*KAO_S[k]), h = Math.round(e.height*KAO_S[k]); x.save(); x.globalCompositeOperation = 'multiply'; x.imageSmoothingQuality = 'high'; x.drawImage(e, Math.round(cx - w/2), Math.round(y - h), w, h); x.restore(); }
+
 /* face：表。mae：ウソが替える前（一言は「……」）。naoshi：ウソが直した裏（元の運勢に二重線と訂正印） */
 function drawKuji(cv, id, un, day, {mae = false, naoshi = null} = {}){
   const x = cv.getContext('2d'), W = 1000, H = 2000, b = BIRDS[id], u = UN[un]; washi(x, W, H, b.i*77 + un*13 + (naoshi === null ? 0 : 500));
@@ -42,8 +47,9 @@ function drawKuji(cv, id, un, day, {mae = false, naoshi = null} = {}){
     x.fillStyle = '#fbf0dc'; x.beginPath(); x.arc(156, P1 - 122, 66, 0, TAU); x.fill(); x.strokeStyle = SHU; x.lineWidth = 5; x.beginPath(); x.arc(156, P1 - 122, 56, 0, TAU); x.stroke(); ashiato(x, 156, P1 - 120, 37, SHU, -.25); }
   /* 中：鳥の一言 */
   const line = mae ? b.line['まえ'] : b.line[UN[naoshi === null ? un : naoshi].name], cols = oru(line, 9), Y = 1492, voices = b.koe > 1;   // 何羽かで話す時は、声ごとに一段ずつ下げる
-  const len = c=>[...c].length - ('。、'.includes(c[c.length - 1]) ? .55 : 0), room = Y - 40 - P1 - 56, step = voices ? .62 : 0, need = Math.max(...cols.map((c, i)=>len(c)*1.1 + i*step)), fs = Math.min(76, room/need), pitch = fs*1.56, x0 = cx + (cols.length - 1)*pitch/2, top = P1 + 56 + (room - need*fs)*.36;
+  const len = c=>[...c].length - ('。、'.includes(c[c.length - 1]) ? .55 : 0), room = Y - 62 - P1 - 56, step = voices ? .62 : 0, need = Math.max(...cols.map((c, i)=>len(c)*1.1 + i*step)), fs = Math.min(76, room/need), pitch = fs*1.56, x0 = 742 + (cols.length - 1)*pitch/2, top = P1 + 56 + (room - need*fs)*.36;
   cols.forEach((c, i)=>tate(x, c, x0 - i*pitch, top + i*step*fs, fs, {gap:1.1}));
+  kaoSuru(x, u.name, 330, Y - 62);                        // 鳥は左下、言葉は右。鳥が話しているように見せる
   /* 下：願事・待人・失物 */
   x.fillStyle = SHU; x.fillRect(P0, Y - 32, W - P0*2, 2);
   const w = (W - P0*2)/3; for (const i of [1, 2]) x.fillRect(W - P0 - w*i, Y - 4, 1.5, 352);

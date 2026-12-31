@@ -44,7 +44,10 @@ const koe = {}, kd = path.join(src, 'data/koe');
 for (const f of fs.readdirSync(kd)){ const [, id] = f.match(/^([a-z]+)\.(?:json|txt)$/) || []; if (!wears[id]) throw new Error('src/data/koe/ に、五羽のどれでもない名前がある：' + f); if (koe[id]) throw new Error('声が二つある：' + id); const s = fs.readFileSync(path.join(kd, f), 'utf8').trim(), o = JSON.parse(s.startsWith('{') ? s : Buffer.from(s, 'base64').toString('utf8')); if (!Array.isArray(o.strokes) || !o.strokes.length) throw new Error('torinokoe の形ではない：' + f); koe[id] = o; }
 const damari = Object.keys(wears).filter(k=>!koe[k]);
 
-const DATA = `{nen:"${nen}",fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)},koe:${JSON.stringify(koe)}}`;
+// くじの紙に刷る鳥：N の絵。名前は 60_kami.js の KAO と同じ
+const kao = {}, ed = path.join(root, 'assets/kuji'); for (const f of fs.readdirSync(ed)) kao[f.replace(/\.png$/, '')] = b64(fs.readFileSync(path.join(ed, f)));
+
+const DATA = `{nen:"${nen}",fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)},koe:${JSON.stringify(koe)},kao:${JSON.stringify(kao)}}`;
 const ogp = `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.jpg"><meta name="twitter:card" content="summary_large_image">`;
 // アイコン：N の絵（わかば）。タブとホーム画面で使う。d はページから見た、画像のある所
 const icon = d=>`<link rel="icon" type="image/png" sizes="48x48" href="${d}icon-48.png"><link rel="icon" type="image/png" sizes="512x512" href="${d}icon-512.png"><link rel="apple-touch-icon" sizes="180x180" href="${d}icon-180.png"><meta name="apple-mobile-web-app-title" content="${fumi.title}">`;
