@@ -28,10 +28,11 @@ function shoot(c){
   renderer.setPixelRatio(dpr); fit(); Object.assign(GA, keep.ga); const {at, ...rest} = keep.cam; CAM.at.copy(at); Object.assign(CAM, rest); for (const {b, p, yaw, look, tj} of pose){ b.set(p, yaw); Object.assign(b.look, look); b.tj.forEach((t, j)=>{ t.k = tj[j]; }); b.mix.stopAllAction(); b.yomu(); b.acts.clear(); b.blend.clear(); const y = YOSU[name]; b.play(y.clip, {fade:0}); }
   paint(); return cv;
 }
-// 左上に N のロゴ、左下に ©
-const LOGO = new Image(), loadLogo = ()=>new Promise((r, e)=>{ LOGO.onload = r; LOGO.onerror = e; LOGO.src = 'data:image/png;base64,' + DATA.logo; });
+// N のロゴ。地は敷かず、後ろの絵が透ける（N）。LOGO はタイトル、LOGO_FUTO は白い縁の太い物（画像。朱の鳥居に重なっても読める）
+const LOGO = new Image(), LOGO_FUTO = new Image(), loadLogo = ()=>Promise.all([[LOGO, DATA.logo], [LOGO_FUTO, DATA.logoFuto]].map(([i, s])=>new Promise((r, e)=>{ i.onload = r; i.onerror = e; i.src = 'data:image/png;base64,' + s; })));
+// 左上にロゴ、左下に ©
 function photoText(x, L = 36, S = 236){
-  x.imageSmoothingQuality = 'high'; x.drawImage(LOGO, L, L, S, S); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.strokeStyle = '#fffdf8'; x.fillStyle = '#352a44'; x.font = '800 26px Miku'; x.lineWidth = 8; x.strokeText(FUMI.credit, 44, PHOTO.H - 45); x.fillText(FUMI.credit, 44, PHOTO.H - 45);
+  x.imageSmoothingQuality = 'high'; x.drawImage(LOGO_FUTO, L, L, S, S); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.strokeStyle = '#fffdf8'; x.fillStyle = '#352a44'; x.font = '800 26px Miku'; x.lineWidth = 8; x.strokeText(FUMI.credit, 44, PHOTO.H - 45); x.fillText(FUMI.credit, 44, PHOTO.H - 45);
 }
 const kotoba = c=>{ const t = c.id !== 'uso' ? FUMI.share.text : c.naosu ? FUMI.share.uso : FUMI.share.honto; return t.replace('{bird}', BIRDS[c.id].name).replace('{rank}', UN[c.un].name); };
 function openPhoto(){

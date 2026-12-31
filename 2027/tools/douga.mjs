@@ -10,15 +10,15 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const require = createRequire(import.meta.url), { chromium } = require('playwright'), root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), HI = path.basename(root) + '-01-01', N = 44100, KOMA = 30;
 // at 動画の何秒から　a〜z 旅の何秒から何秒まで　sp 速さ。
-// 五羽が一場面ずつ出る。logo は N のロゴの [左, 上, 大きさ]（1080×1920 の中）
+// 五羽が一場面ずつ出る。logo は N のロゴの [左, 上, 大きさ, 絵]（1080×1920 の中。終わりは鳥居に重なるので、白い縁の太い物）
 const BAMEN = [
-  {na:'0_dai', un:'吉', a:.4, z:2.4, sp:1, at:0, logo:[506, 64, 520]},
+  {na:'0_dai', un:'吉', a:.4, z:2.4, sp:1, at:0, logo:[516, 72, 500, 'logo']},
   {na:'1_saisen', id:'suzume', un:'大吉', a:10.65, z:12.15, sp:1.1, at:2},
   {na:'2_suzu', id:'mejiro', un:'小吉', a:12.65, z:14.0, sp:1.1, at:2 + 41/30},
   {na:'3_hiku', id:'shimaenaga', un:'小吉', a:44.0, z:45.8, sp:1.3, at:4.6},
   {na:'4_hiraku', id:'yamagara', un:'中吉', a:33.0, z:36.0, sp:1, at:6},
   {na:'5_kaeru', id:'uso', un:'凶', a:41.0, z:46.0, sp:1.25, at:9},
-  {na:'6_shashin', un:'吉', iwai:'omairi', a:20.0, z:22.0, sp:1, at:13, logo:[230, 150, 620]},
+  {na:'6_shashin', un:'吉', iwai:'omairi', a:20.0, z:22.0, sp:1, at:13, logo:[240, 150, 600, 'logo_futo']},
 ];
 const [nani, dir, ...q] = process.argv.slice(2); if (!['toru', 'oto', 'tsunagu'].includes(nani) || !dir){ console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(0, 5).join('\n')); process.exit(1); }
 const D = (...p)=>path.join(path.resolve(dir), ...p); for (const d of ['koma', 'oto']) fs.mkdirSync(D(d), {recursive:true});
@@ -28,7 +28,7 @@ const hiraku = async (b, s, dpr, init)=>{ const un = s.un; const p = await b.new
     // 一コマの絵。舞台の上に、写真の白いふち・ロゴ・幕を重ねる
     const cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = 1080; cv.height = 1920; const hide = e=>e.classList.contains('off'), $ = id=>document.getElementById(id);
     window.e = L=>{ const g = __g; g.paint(); x.drawImage(g.renderer.domElement, 0, 0, 1080, 1920); const w = !hide($('waku')); if (w){ x.strokeStyle = '#fffdf8'; x.lineWidth = 60; x.strokeRect(0, 0, 1080, 1920); }
-      if (L && (w || g.state === 'home')){ const [l, t, s] = L, ro = $('title').querySelector('small').textContent; x.imageSmoothingQuality = 'high'; x.drawImage($('title').querySelector('img'), l, t, s, s); x.font = `800 ${s*.088}px Miku`; x.letterSpacing = s*.026 + 'px'; x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = '#fffdf8'; x.lineWidth = s*.024; x.fillStyle = '#b5301f'; for (const f of ['strokeText', 'fillText']) x[f](ro, l + s/2 + s*.013, t + s*1.115); }
+      if (L && (w || g.state === 'home')){ const [l, t, s] = L, ro = $('title').querySelector('small').textContent; x.imageSmoothingQuality = 'high'; x.drawImage(ROGO, l, t, s, s); x.font = `800 ${s*.088}px Miku`; x.letterSpacing = s*.026 + 'px'; x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = '#fffdf8'; x.lineWidth = s*.024; x.fillStyle = '#b5301f'; for (const f of ['strokeText', 'fillText']) x[f](ro, l + s/2 + s*.013, t + s*1.115); }
       const m = getComputedStyle($('maku')), o = m.visibility === 'hidden' ? 0 : +$('maku').style.opacity; if (o){ x.save(); x.globalAlpha = o; x.fillStyle = m.backgroundColor; x.fillRect(0, 0, 1080, 1920); x.restore(); } return cv.toDataURL('image/jpeg', .95); };
     // 旅を進める。a までは描かずに送り、a から z までは一コマずつ koma(何枚目) を呼ぶ。待つ所は、すぐ触れる
     window.susumeru = async ({id, iwai, a, z, sp}, koma, hajime)=>{ const g = __g; let T = 0, k = 0; if (id) g.erabu(id); else if (iwai) g.iwau(); else { const h = g.SHOT.home, H = Object.assign({}, h, {w:h.w*1.05, h:h.h*1.05}); g.camSet(H); g.camGo(h, 2.6); g.wait(.75).then(()=>g.HOME.suzume.naku(.8)); g.wait(1.35).then(()=>g.HOME.shimaenaga.naku(.8)); } while (T < z - 1e-6){ const naka = T >= a - 1e-6, dt = naka ? sp/30 : Math.min(1/30, a - T); if (naka && !k && hajime) hajime(); g.frame(dt, false); T += dt; await yy(); if (g.waiting) g.touched(); if (naka) await koma(k++, T); } return k; }; }); return p; };
@@ -37,7 +37,7 @@ const browser = ()=>chromium.launch({args:['--use-gl=angle', '--use-angle=swifts
 if (nani === 'toru'){
   const L = BAMEN.filter(s=>!q.length || q.includes(s.na)), b = await browser(); await Promise.all([0, 1].map(async ()=>{ for (let s; s = L.shift();){      // 二つ同時に
     fs.rmSync(D('koma', s.na), {recursive:true, force:true}); fs.mkdirSync(D('koma', s.na)); const p = await hiraku(b, s, 2); await p.exposeFunction('kaku', (k, u)=>fs.writeFileSync(D('koma', s.na, String(k).padStart(4, '0') + '.jpg'), Buffer.from(u.split(',')[1], 'base64')));
-    console.log(s.na, await p.evaluate(s=>susumeru(s, async k=>{ await kaku(k, e(s.logo)); }), s) + ' 枚'); await p.close(); } })); await b.close();
+    if (s.logo) await p.evaluate(async u=>{ window.ROGO = new Image(); ROGO.src = u; await ROGO.decode(); }, 'data:image/png;base64,' + fs.readFileSync(path.join(root, 'assets/logo', s.logo[3] + '.png'), 'base64')); console.log(s.na, await p.evaluate(s=>susumeru(s, async k=>{ await kaku(k, e(s.logo)); }), s) + ' 枚'); await p.close(); } })); await b.close();
 }
 
 if (nani === 'oto'){
