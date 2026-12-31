@@ -7,7 +7,7 @@
   const tatsu = id=>v3(RETU[id][0], 0, Z_SHA + RETU[id][1]), OKURE = id=>id === 'shimaenaga' ? .34 : 0;      // ゆきは、いつも少し遅れる
   /* 集合写真の並び [左右, 前後, 向き]。大きい三羽が後ろ、小さい二羽は前でしゃがむ */
   const NARABI5 = {suzume:[-.262, -.17, .10], uso:[0, -.19, 0], yamagara:[.255, -.17, -.10], mejiro:[-.130, .19, .06], shimaenaga:[.128, .20, -.08]}, oku5 = id=>v3(NARABI5[id][0], 0, MARK.z + NARABI5[id][1]);
-  const kime = ()=>({at:v3(0, .30, MARK.z), w:.80, h:yoko() ? 1.32 : 1.06, yaw:0, el:.035, oy:yoko() ? .025 : -.125, ox:0});      // 横長は、下の真ん中のボタンが鳥に被らないように、上へ寄せる
+  const kime = ()=>({at:v3(0, .30, MARK.z), w:.80, h:yoko() ? 1.32 : 1.50, yaw:0, el:.035, oy:yoko() ? .025 : -.125, ox:0});      // 横長は、下の真ん中のボタンが鳥に被らないように、上へ寄せる
   const ushiro = {at:v3(0, .36, -1.02), w:.96, h:1.12, yaw:0, el:.085, oy:-.05, ox:0};                    // 後ろから。五羽の背中と、社の灯り
   const kou = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color:0xffa63e, opacity:0, transparent:true, depthWrite:false, fog:false, blending:THREE.AdditiveBlending})); kou.position.set(0, .43, Z_SHA + .40); kou.visible = false; scene.add(kou);      // 社からこぼれる光
   const waku = on=>$('waku').classList.toggle('off', !on);                                              // 焼いた写真の、白いふち

@@ -21,8 +21,9 @@ function ageru(sec){ const usiro = GA.us = kuji.g.position.z < MARK.z - .05; han
 const yoko = ()=>CAM.aspect >= .95;
 function kekkaShot(c, A = CAM.aspect){
   const s = c.b.s*(c.mates.length ? 1.04 : 1), wide = SCRIPT[c.id].wide;
-  if (A < .95){ const h = Math.min(.665, 1.62*A); return {cam:{at:v3(0, 0, MARK.z), h:Math.max(1.30*s, (wide + .02)/A*.94), w:0, yaw:0, el:.05, oy:-.392, ox:0}, ga:{x:0, y:1 - 2*(.032 + h/2), h, rate:null, tilt:0}}; }
-  const w = c.mates.length ? wide*1.9 : .92*s; return {cam:{at:v3(0, 0, MARK.z), h:Math.max(.62*s, w/A), w:0, yaw:0, el:.05, oy:-.27, ox:-.19}, ga:{x:.80*Math.min(1, 1/A)*.62, y:.045, h:.86, rate:.40, tilt:0}};
+  // 縦長：ashi は足の高さ（ボタンのすぐ上。背の低い画面や、下に安全域のある画面では上がる）、aki はその分だけ縮む、鳥の入る高さ
+  if (A < .95){ const h = Math.min(.665, 1.62*A), ashi = Math.min(.892, ($('acts').getBoundingClientRect().top - 5)/VIEW.h), aki = Math.min(1, (ashi - .032 - h)/(.860 - h)); return {cam:{at:v3(0, 0, MARK.z), h:Math.max(1.30*s/aki, (wide + .02)/A), w:0, yaw:0, el:.05, oy:.5 - ashi, ox:0}, ga:{x:0, y:1 - 2*(.032 + h/2), h, rate:null, tilt:0}}; }
+  const w = c.mates.length ? wide*2.2 : .92*s; return {cam:{at:v3(0, 0, MARK.z), h:Math.max(.62*s, w/A), w:0, yaw:0, el:.05, oy:-.27, ox:c.mates.length ? -.225 : -.19}, ga:{x:.80*Math.min(1, 1/A)*.62, y:.045, h:.86, rate:.40, tilt:0}};
 }
 const markShot = c=>({at:v3(0, .13*c.b.s, MARK.z), w:SCRIPT[c.id].wide, h:.74, yaw:0, el:.028, oy:yoko() ? -.13 : -.215, ox:0});
 SHOT.home = {at:v3(0, 1.17, .9), w:1.30, h:2.3, yaw:0, el:.012, oy:-.055, ox:0};
