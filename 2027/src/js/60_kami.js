@@ -24,8 +24,17 @@ function washi(x, W, H, seed, base = KAMI){
 }
 /* ---- 足跡の印 ---- */
 function ashiato(x, cx, cy, r, col, rot = 0){ x.save(); x.translate(cx, cy); x.rotate(rot); x.strokeStyle = col; x.lineCap = 'round'; x.lineWidth = r*.20; for (const a of [-.62, 0, .62]){ x.beginPath(); x.moveTo(0, r*.18); x.quadraticCurveTo(Math.sin(a)*r*.6, -Math.cos(a)*r*.35, Math.sin(a)*r*1.0, -Math.cos(a)*r*.86); x.stroke(); } x.beginPath(); x.moveTo(0, r*.18); x.lineTo(0, r*.78); x.stroke(); x.restore(); }
-// 大きな運勢の字。二字は縦に、一字は少し大きく
-function daiji(x, name, cx, y0, y1, color){ const a = [...name], s = a.length > 1 ? (y1 - y0)/2.12 : (y1 - y0)*.70, g = s*1.03; x.fillStyle = color; x.font = `800 ${s}px Miku`; x.textAlign = 'center'; x.textBaseline = 'middle'; const top = (y0 + y1)/2 - (a.length - 1)*g/2; a.forEach((c, i)=>x.fillText(c, cx, top + i*g - s*.012)); }
+/* ---- 運勢の字（N の筆、2026-12-31）。ji_ は花や鳥の飾りごと、ko_ は字だけの小さい版。白地に黒の透けない絵を型にして、下の色と混ぜた画素を直接書く（半透明の画素を通さない） ---- */
+const JI = {大吉:'daikichi', 中吉:'chukichi', 小吉:'shokichi', 吉:'kichi', 末吉:'suekichi', 凶:'kyou'}, JI_H = {大吉:655, 中吉:712, 小吉:712, 吉:716, 末吉:712, 凶:524}, rgb = c=>[1, 3, 5].map(i=>parseInt(c.slice(i, i + 2), 16));
+function somu(e, w, h, color, sita){           // 型 e を w × h で、sita（下の画素か、一色）に color で刷った絵
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const y = c.getContext('2d', {willReadFrequently:true}); y.imageSmoothingQuality = 'high'; y.fillStyle = '#ffffff'; y.fillRect(0, 0, w, h); y.drawImage(e, 0, 0, w, h);
+  const d = y.getImageData(0, 0, w, h), q = d.data, [R, G, B] = rgb(color), s = typeof sita === 'string' ? rgb(sita) : sita.data, one = typeof sita === 'string';
+  for (let i = 0; i < q.length; i += 4){ const k = q[i]/255, o = one ? 0 : i; q[i] = R + (s[o] - R)*k; q[i + 1] = G + (s[o + 1] - G)*k; q[i + 2] = B + (s[o + 2] - B)*k; q[i + 3] = 255; }
+  y.putImageData(d, 0, 0); return c;
+}
+function daiji(x, name, cx, cy, color){ const e = kaoE['ji_' + JI[name]], h = JI_H[name], w = Math.round(e.width*h/e.height), X = Math.round(cx - w/2), Y = Math.round(cy - h/2); x.drawImage(somu(e, w, h, color, x.getImageData(X, Y, w, h)), X, Y); }
+// 字だけを、一色の地の上に。cy は真ん中、W × H に収める
+function koji(x, name, cx, cy, W, H, color, ji){ const e = kaoE['ko_' + JI[name]], k = Math.min(W/e.width, H/e.height), w = Math.round(e.width*k), h = Math.round(e.height*k); x.drawImage(somu(e, w, h, color, ji), cx - w/2, cy - h/2); }
 
 /* ---- 鳥の絵（N、2026-12-31）。種類ではなく、運勢で表情を分ける。白地に墨色の、透けない絵なので、乗算で紙に刷り込む（半透明の画素を通さない） ---- */
 const KAO = {大吉:'daikichi', 中吉:'nikkori', 小吉:'nikkori', 吉:'sumashi', 末吉:'sumashi', 凶:'kyo'}, KAO_S = {daikichi:.535, nikkori:.60, sumashi:.60, kyo:.545}, kaoE = {};
@@ -34,16 +43,16 @@ function kaoSuru(x, name, cx, y){ const k = KAO[name], e = kaoE[k], w = Math.rou
 
 /* face：表。mae：ウソが替える前（一言は「……」）。naoshi：ウソが直した裏（元の運勢に二重線と訂正印） */
 function drawKuji(cv, id, un, day, {mae = false, naoshi = null} = {}){
-  const x = cv.getContext('2d'), W = 1000, H = 2000, b = BIRDS[id], u = UN[un]; washi(x, W, H, b.i*77 + un*13 + (naoshi === null ? 0 : 500));
+  const x = cv.getContext('2d', {willReadFrequently:true}), W = 1000, H = 2000, b = BIRDS[id], u = UN[un]; washi(x, W, H, b.i*77 + un*13 + (naoshi === null ? 0 : 500));
   const M = 46, P0 = 74, P1 = 850, red = un === DAIKICHI, blue = un === KYO, on = red ? '#fff3dc' : blue ? '#eceaf2' : INK, sub = red ? '#ffe2bf' : blue ? '#cfd1e4' : INK;
   x.strokeStyle = SHU; x.lineWidth = 5; x.strokeRect(M, M, W - M*2, H - M*2); x.lineWidth = 2; x.strokeRect(M + 14, M + 14, W - M*2 - 28, H - M*2 - 28);
   /* 上：運勢 */
   if (red || blue){ x.fillStyle = red ? SHU2 : AI; x.fillRect(P0, P0, W - P0*2, P1 - P0); for (let i = 0; i < 260; i++){ x.fillStyle = red ? (i%2 ? '#c94c35' : '#bd3f2a') : (i%2 ? '#414b71' : '#363e60'); x.fillRect(P0 + hash(i + un)*(W - P0*2 - 60), P0 + hash(i + 300)*(P1 - P0 - 3), 20 + hash(i + 80)*40, 2); } }
   else { x.fillStyle = SHU; x.fillRect(P0, P1 - 3, W - P0*2, 3); x.fillRect(P0, P1 - 12, W - P0*2, 1.5); }
-  const cx = W/2; daiji(x, u.name, cx, P0 + 14, P1 - 14, un > 0 && !blue ? SHU : on);
-  tate(x, `第${kanji(banme(id, naoshi === null ? un : naoshi))}番`, W - 152, P0 + 40, 50, {color:sub}); tate(x, `（${b.shu}）`, 152, tate(x, b.name, 152, P0 + 40, 50, {color:sub}) - 4, 40, {color:sub, gap:1.04});       // 名前と、鳥の種類（N、2026-12-31。木の札は名前だけ）
+  const cx = W/2; daiji(x, u.name, red ? cx + 15 : cx, (P0 + P1)/2, un > 0 && !blue ? SHU : on);
+  const by = tate(x, `第${kanji(banme(id, naoshi === null ? un : naoshi))}番`, W - 116, P0 + 40, 50, {color:sub}); tate(x, `（${b.shu}）`, 116, tate(x, b.name, 116, P0 + 40, 50, {color:sub}) - 4, 40, {color:sub, gap:1.04});       // 名前と、鳥の種類（N、2026-12-31。木の札は名前だけ）
   /* ウソの訂正：元の運勢を二重線で消し、足跡の訂正印 */
-  if (naoshi !== null && naoshi !== un){ const nm = UN[naoshi].name, s = 116, n = [...nm].length, tx = W - 156, ty = P1 - 62 - n*s*1.02; tate(x, nm, tx, ty, s, {gap:1.02, color:'#f3b492', weight:800}); x.strokeStyle = '#fff6e4'; x.lineWidth = 6; for (const d of [-8, 8]){ x.beginPath(); x.moveTo(tx + d, ty - 14); x.lineTo(tx + d, ty + n*s*1.02 + 14); x.stroke(); }
+  if (naoshi !== null && naoshi !== un){ const nm = UN[naoshi].name, n = [...nm].length, hh = n > 1 ? 196 : nm === '凶' ? 118 : 150, tx = W - 152, ty = by + 30; koji(x, nm, tx, ty + hh/2, 134, hh, '#f3b492', SHU2); x.strokeStyle = '#fff6e4'; x.lineWidth = 6; for (const d of [-8, 8]){ x.beginPath(); x.moveTo(tx + d, ty - 14); x.lineTo(tx + d, ty + hh + 14); x.stroke(); }
     x.fillStyle = '#fbf0dc'; x.beginPath(); x.arc(156, P1 - 122, 66, 0, TAU); x.fill(); x.strokeStyle = SHU; x.lineWidth = 5; x.beginPath(); x.arc(156, P1 - 122, 56, 0, TAU); x.stroke(); ashiato(x, 156, P1 - 120, 37, SHU, -.25); }
   /* 中：鳥の一言 */
   const line = mae ? b.line['まえ'] : b.line[UN[naoshi === null ? un : naoshi].name], cols = oru(line, 9), Y = 1492, voices = b.koe > 1;   // 何羽かで話す時は、声ごとに一段ずつ下げる
@@ -58,6 +67,6 @@ function drawKuji(cv, id, un, day, {mae = false, naoshi = null} = {}){
   x.fillStyle = INK; x.font = '500 40px Miku'; x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText(FUMI.title, P0 + 18, H - 96); x.textAlign = 'right'; x.fillText(wareki(day), W - P0 - 18, H - 96);
 }
 // 裏：足跡を散らした地紋。いちばん下の一折りは、畳んだ時に表へ出る所なので、題を刷る
-function drawUra(cv){ const x = cv.getContext('2d'); washi(x, 1000, 2000, 901); for (let r = 0; r < 13; r++) for (let i = 0; i < 6; i++) ashiato(x, 90 + i*165 + (r%2)*82, 90 + r*152, 30, '#ecc9b6', ((r + i)%2 ? .3 : -.3));
+function drawUra(cv){ const x = cv.getContext('2d', {willReadFrequently:true}); washi(x, 1000, 2000, 901); for (let r = 0; r < 13; r++) for (let i = 0; i < 6; i++) ashiato(x, 90 + i*165 + (r%2)*82, 90 + r*152, 30, '#ecc9b6', ((r + i)%2 ? .3 : -.3));
   const h = 2000/SEG, y = 2000 - h; x.fillStyle = KAMI; x.fillRect(0, y, 1000, h); x.strokeStyle = SHU; x.lineWidth = 5; x.strokeRect(20, y + 20, 960, h - 40); x.lineWidth = 2; x.strokeRect(32, y + 32, 936, h - 64);
   x.fillStyle = SHU; x.font = '800 104px Miku'; x.textAlign = 'center'; x.textBaseline = 'middle'; [...FUMI.title].forEach((ch, i, a)=>x.fillText(ch, 500 + (i - (a.length - 1)/2)*128, y + h/2 + 2)); for (const s of [-1, 1]) ashiato(x, 500 + s*368, y + h/2 + 4, 46, SHU, s*.3); }
