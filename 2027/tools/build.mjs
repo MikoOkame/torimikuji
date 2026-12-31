@@ -46,9 +46,11 @@ const damari = Object.keys(wears).filter(k=>!koe[k]);
 
 const DATA = `{nen:"${nen}",fumi:${JSON.stringify(fumi)},wears:${JSON.stringify(wears)},glb:"${b64(S.glb)}",eye:"${b64(rd('assets/bird/tex_bird_eye_01.png'))}",kari:${kari.length ? `"${b64(rd('assets/bird/kari.jpg'))}"` : 'null'},skin:${JSON.stringify(skin)},koe:${JSON.stringify(koe)}}`;
 const ogp = `<meta property="og:type" content="website"><meta property="og:title" content="${fumi.title}"><meta property="og:description" content="${fumi.say.pick}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}ogp.jpg"><meta name="twitter:card" content="summary_large_image">`;
+// アイコン：N の絵（わかば）。タブとホーム画面で使う。d はページから見た、画像のある所
+const icon = d=>`<link rel="icon" type="image/png" sizes="48x48" href="${d}icon-48.png"><link rel="icon" type="image/png" sizes="512x512" href="${d}icon-512.png"><link rel="apple-touch-icon" sizes="180x180" href="${d}icon-180.png"><meta name="apple-mobile-web-app-title" content="${fumi.title}">`;
 let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
 const put = (k, v)=>{ if (!html.includes(k)) throw new Error('src/index.html に ' + k + ' が無い'); html = html.replace(k, ()=>v); };
-put('<!--@js-->', js); put('<!--@ogp-->', ogp); put('{{data}}', DATA); put('{{three}}', fs.readFileSync(path.join(root, 'vendor/three-bundle.js'), 'utf8'));
+put('<!--@js-->', js); put('<!--@ogp-->', ogp + '\n' + icon('')); put('{{data}}', DATA); put('{{three}}', fs.readFileSync(path.join(root, 'vendor/three-bundle.js'), 'utf8'));
 put('{{font500}}', b64(rd('assets/font/ShipporiMinchoB1-500.woff2'))); put('{{font800}}', b64(rd('assets/font/ShipporiMinchoB1-800.woff2')));
 fs.writeFileSync(path.join(root, 'index.html'), html);
 
@@ -62,6 +64,7 @@ if (newest) fs.writeFileSync(path.join(root, '../index.html'), `<!doctype html>
 <meta name="theme-color" content="#4a5788">
 <title>${fumi.title}</title>
 ${ogp}
+${icon(nen + '/')}
 <link rel="canonical" href="${url}">
 <meta http-equiv="refresh" content="0;url=${nen}/">
 <!-- いちばん新しい年へ送る入口。${nen}/tools/build.mjs が書き出す。手で直さない -->

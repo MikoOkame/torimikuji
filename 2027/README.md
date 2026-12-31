@@ -99,7 +99,7 @@ N が「鳥の声」（`MikoOkame/torinokoe`）で作った声を、羽結びと
 
 ## 公開する時
 
-GitHub Pages を有効にすると https://mikookame.github.io/torimikuji/2027/ で開く。SNS の札（OGP）は、この URL で書き込んである（`ogp.jpg` は `index.html` の隣）。ほかの所へ置く時は `node tools/build.mjs --url <公開先の URL>`。
+GitHub Pages を有効にすると https://mikookame.github.io/torimikuji/2027/ で開く。SNS の札（OGP）は、この URL で書き込んである（`ogp.jpg` は `index.html` の隣）。アイコンは N が描いたメジロ（わかば）で、`icon-48.png`・`icon-180.png`（iPhone のホーム画面）・`icon-512.png`（12/31）。ほかの所へ置く時は `node tools/build.mjs --url <公開先の URL>`。
 
 「共有」を押すと、文と画像に、開いているページの URL が付く。
 
