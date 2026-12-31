@@ -22,7 +22,7 @@ async function boot(){
   await Promise.all(['500 40px Miku', '800 40px Miku'].map(f=>document.fonts.load(f, '鳥')));
   await loadBirds(); buildJinja(); buildMori(); buildEda(); fit(); UI.init();
   for (const id of IDS){ const b = HOME[id] = hatch(id), P = EDA.perch[id]; b.air = true; b.set(P.p, P.yaw); }
-  const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); for (const id of IDS) fuda(id, false); const saita = ()=>IWAI.mankai.saki(SAVE.sorotta && !!SAVE.iwai.mi && SAVE.iwai.k === 'mankai'); saita();       // 満開を見た日は、開き直しても咲いている
+  const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); yokeru(); for (const id of IDS) fuda(id, false); const saita = ()=>IWAI.mankai.saki(SAVE.sorotta && !!SAVE.iwai.mi && SAVE.iwai.k === 'mankai'); saita();       // 満開を見た日は、開き直しても咲いている
   const asa = ()=>{ if (!document.hidden && today() !== DAY && STATE === 'home'){ DAY = today(); for (const id of IDS) fuda(id, false); saita(); UI.home(true); } };   // 日付が変わったら、また引ける
   document.addEventListener('visibilitychange', asa); setInterval(asa, 15000);
   canvas.addEventListener('webglcontextlost', e=>e.preventDefault()); canvas.addEventListener('webglcontextrestored', ()=>location.reload());   // 描画が落ちたら開き直す。引いたくじは残っている

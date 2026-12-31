@@ -37,10 +37,12 @@ const musubi = new Map();
 function slotOf(rec){ return EDA.slots[SAVE.log.indexOf(rec)%EDA.slots.length]; }
 function musubu(rec, pop = false){
   for (const [r, g] of musubi) if (r === rec || slotOf(r) === slotOf(rec)){ EDA.g.remove(g); musubi.delete(r); }
-  const q = slotOf(rec), i = SAVE.log.indexOf(rec), g = makeKnot(q.r); g.position.copy(q.p); g.rotation.z = (hash(i*3 + 1) - .5)*.35; g.rotation.y = (hash(i*3 + 2) - .5)*.5; EDA.g.add(g); musubi.set(rec, g); g.userData.ph = i*1.7;
-  if (pop) tween(.42, k=>g.scale.setScalar(Math.max(.01, k)), back); return g;
+  const q = slotOf(rec), i = SAVE.log.indexOf(rec), g = makeKnot(q), {k} = g.userData; k.rotation.z = (hash(i*3 + 1) - .5)*.35; k.rotation.y = (hash(i*3 + 2) - .5)*.5; EDA.g.add(g); musubi.set(rec, g); g.userData.ph = i*1.7;
+  if (pop) tween(.42, e=>g.scale.setScalar(Math.max(.01, e)), back); return g;
 }
-onTick(()=>{ for (const g of musubi.values()) g.children[0].rotation.x = Math.sin(CLK.t*1.6 + g.userData.ph)*.10; });
+// 引いたくじを結ぶ所にある花とつぼみは、紙に刺さるので引っこめる。呼ぶのは、開いた時と、くじが決まった時（カメラは枝を離れている）
+function yokeru(){ EDA.yokeru(SAVE.log.map(slotOf)); }
+onTick(()=>{ for (const g of musubi.values()) g.userData.m.rotation.x = Math.sin(CLK.t*1.6 + g.userData.ph)*.10; });
 
 /* ---- 選ぶ ---- */
 async function erabu(id){
@@ -50,7 +52,7 @@ async function erabu(id){
   await b.deru(); camGo(markShot(c), 1.5); await SCRIPT[id].kuru(c);
   /* 渡す */
   STATE = 'coin'; await Promise.all([coinCome(b.s), wait(.35).then(()=>UI.say(FUMI.say.coin))]); await fureru(); UI.say(null); STATE = 'trip';
-  c.un = draw(); c.rec = SAVE.add(id, c.un); prepare(c);                                    // くじは渡した時に決まる。途中で閉じても、同じくじが残る
+  c.un = draw(); c.rec = SAVE.add(id, c.un); yokeru(); prepare(c);                                    // くじは渡した時に決まる。途中で閉じても、同じくじが残る
   await SCRIPT[id].uke(c);
   /* 社へ */
   camFollow(b, markShot(c), shaShot(c), MARK.z, POS.mae(b.s).z); await SCRIPT[id].hiku(c); camFollow(b, markShot(c), shaShot(c), MARK.z, POS.mae(b.s).z, .30); await SCRIPT[id].kaeru(c);

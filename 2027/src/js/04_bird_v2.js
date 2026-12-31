@@ -3,7 +3,7 @@
      const V2 = BirdV2(THREE, gltf, {clone:SkeletonUtils.clone, eye:目のシートの画像});
      const root = V2.make({body:2, crest:1}, 材質);   部位の番号。書かなければ体・くちばし・足が 1、付属物なし
      V2.blink(root, dt);  毎フレーム、mixer.update の後。V2.blink(root, dt, 'shut') で閉じたまま
-       三つ目は目の名前：open half shut smile（目のシートの一段目）、blank sad flat cool（二段目）。その目のまま、まばたきしない
+       三つ目は目の名前：open half shut smile（目のシートの一段目）、blank sad flat cool（二段目）、yarare（三段目）。その目のまま、まばたきしない
      V2.wind(root, 角度);  ぜんまい（key:1 を着た鳥）。毎フレーム、mixer.update の後。角度は合計（ラジアン）
    目は別のメッシュ（userData.eye）。鳥の材質・色・光を全メッシュに当てる処理では飛ばす */
 function BirdV2(T, gltf, {clone, eye}){
@@ -31,9 +31,9 @@ function BirdV2(T, gltf, {clone, eye}){
     for (const k of Object.keys(w).sort()){ const n = nameOf(k, w[k]); if (geo[n]) names.push(n); else { console.warn('鳥 v2：無い部位 ' + n); if (MUST[k]) names.push(nameOf(k, 1)); } }
     const key = names.join('+'); if (!worn.has(key)) worn.set(key, join(names)); return worn.get(key);
   }
-  /* 目の材質：シート（4×4 のマス）。一段目は 開き・半目・閉じ・笑い、二段目は 白目・しょんぼり・一文字・すまし（笑いと二段目は 2026-12-31、鳥みくじのために足した。名前は仮） */
+  /* 目の材質：シート（4×4 のマス）。一段目は 開き・半目・閉じ・笑い、二段目は びっくり・しょんぼり・一文字・すまし、三段目は やられ目（＞＜）。笑いから後は 2026-12-31、鳥みくじのために足した。びっくり目とやられ目は N の呼び名、ほかは仮。絵は、左がくちばし側 */
   const EYES = {};
-  [['open', 'half', 'shut', 'smile'], ['blank', 'sad', 'flat', 'cool']].forEach((row, r)=>row.forEach((k, i)=>{
+  [['open', 'half', 'shut', 'smile'], ['blank', 'sad', 'flat', 'cool'], ['yarare']].forEach((row, r)=>row.forEach((k, i)=>{
     const t = new T.Texture(eye); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.offset.set(i/4, r/4); t.needsUpdate = true;
     EYES[k] = new T.MeshStandardMaterial({map:t, metalness:0, roughness:.9, alphaTest:.5});
   }));

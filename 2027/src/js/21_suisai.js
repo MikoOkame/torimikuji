@@ -8,7 +8,7 @@
    ・落ち影：とまり木の塗りは影を捨てる。ここは影で地面に立っているので、薄い青を上からもう一度重ねる。社の中の灯りも足す
    ・雪：絵の具をほとんど置かず、紙の白で残す
    ・空、画面全体の紙の目、周りの暗がり：とまり木は塗らない（羽結びの紙の目は CSS で重ねている）。ここは画像にも乗るように、舞台の中で描く。強さは同じ値に従う
-   目・行灯・くじの紙・雪の粒は塗らない。WebGL2 の無い端末では何も塗らず、three の陰影のまま出す
+   行灯・くじの紙・雪の粒は塗らない。目は、にじませずに N の描いた色で出す（menuri）。WebGL2 の無い端末では何も塗らず、three の陰影のまま出す
    ===================================================================== */
 const TSUYOSA = .5, SUISAI = renderer.capabilities.isWebGL2;
 const SUI = {uPaintAmt:{value:TSUYOSA}, uWaterPx:{value:1}, uPaintSun:{value:v3(0, 1, 0)}, uPaintLight:{value:v3(1, 1, 1)}, uPaint3:{value:null}};
@@ -60,6 +60,15 @@ function nuru(mat, tori = false){
   outgoingLight = paintIt(diffuseColor.rgb, pN, normalize(vViewPosition), vMizu*2.8, ${tori ? 'uToriSun, .8, vec4(.42, .95, .22, .38), vec4(.42, .3, .75, .6), 1., wTen, 0.' : 'uPaintSun, .15, vec4(.64, .72, .62, .12), vec4(.2, .1, .18, .28), wKage, wTen, 1.'}) + totalEmissiveRadiance;
 #include <opaque_fragment>`); };
   mat.customProgramCacheKey = function(){ return (key === THREE.Material.prototype.customProgramCacheKey ? '' : key.call(this)) + (tori ? '-tori' : '-mizu'); }; return mat;
+}
+/* 目：にじみも陰も付けず、絵の色のまま出す。明るさと灯りだけ、体と同じ物に従う。
+   three の陰影に任せると、陰の側で茶色の線が黒く沈み、びっくり目の白が左右で桃色と藤色に分かれて、皮が透けたように見える。
+   縁は切り抜かずに重ねる。切り抜くと、小さい鳥の細い線がぎざぎざになる */
+function menuri(mat){
+  mat.transparent = true; mat.alphaTest = .01; mat.depthWrite = false; if (!SUISAI) return mat;
+  mat.onBeforeCompile = sh=>{ sh.uniforms.uPaintLight = SUI.uPaintLight;
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uPaintLight;').replace('#include <lights_fragment_begin>', HIKARIF).replace('#include <opaque_fragment>', '  outgoingLight = diffuseColor.rgb*(uPaintLight + wTen*1.7);\n#include <opaque_fragment>'); };
+  mat.customProgramCacheKey = ()=>'me'; return mat;
 }
 
 /* 模様：一辺 64 の立体。R 八目で繰り返す三重のむら（羽結びの wFbm）、G 三十二目の細かいむら（wNoise） */

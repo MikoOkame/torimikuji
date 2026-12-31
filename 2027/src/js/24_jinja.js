@@ -46,7 +46,7 @@ function buildJinja(){
   for (const s of [-1, 1]){ const tilt = s*.035; t.cyl(.040, .049, H, 14, C.shu, at(s*(X - .018), H/2, 0, 0, 0, tilt)); t.cyl(.057, .061, .085, 14, C.kuro, at(s*X, .0425, 0)); t.cyl(.055, .080, .022, 14, C.ishiD, at(s*X, .010, 0)); }
   t.add(beam(1.17, .066, .046, {n:2}), C.shu, at(0, .800, 0)); for (const s of [-1, 1]) t.box(.022, .034, .055, C.shuD, at(s*(X + .035), .847, 0));   // 貫と楔
   const sori = L=>x=>.075*Math.pow(Math.abs(x)/L, 2.7);
-  t.add(beam(1.27, .058, .072, {dy:sori(.72), slant:.012}), C.shu, at(0, 1.040, 0)); t.add(beam(1.40, .050, .100, {dy:sori(.72), slant:.020}), C.kuro, at(0, 1.094, 0));
+  t.add(beam(1.27, .058, .086, {dy:sori(.72), slant:.012}), C.shu, at(0, 1.040, 0)); t.add(beam(1.40, .050, .100, {dy:sori(.72), slant:.020}), C.kuro, at(0, 1.094, 0));
   t.mesh({snow:1, ao:.5, mott:.16}, T);
   const tc = new Kit(); tc.add(sheet([[-.056, 0], [0, .010], [.056, 0]], 1.40, .020, {n:16, up:u=>.075*Math.pow(Math.abs(u)*.70/.72, 2.7), rag:.018}), 0xeef1fa, at(0, 1.119, 0)); tc.mesh({mott:.05, grain:.06}, T);   // 笠木の雪
   const gaku = new Kit(); gaku.box(.150, .205, .022, C.kin, at(0, .925, .046, .10)); gaku.box(.126, .181, .026, C.kuro, at(0, .925, .046, .10)); gaku.mesh({snow:.6}, T);
@@ -61,14 +61,14 @@ function buildJinja(){
   k.box(1.30, .10, 1.14, C.ishiD, at(0, .02, .02), .018); k.box(1.06, .07, .92, C.ishi, at(0, .10, .0), .014);
   for (const x of [-.36, 0, .36]) for (const zz of [-.30, .34]) k.box(.045, .08, .045, C.kiD, at(x, .165, zz));                       // 縁の束
   k.box(.94, .026, .80, C.ki, at(0, .208, .04)); for (let i = 0; i < 9; i++) k.box(.098, .006, .80, i%2 ? C.kiL : C.ki, at(-.42 + i*.105, .2215, .04), .002, .07);   // 縁板
-  k.box(.40, .060, .10, C.kiD, at(0, .160, .485)); k.box(.40, .035, .10, C.kiD, at(0, .100, .565));                                       // 階
+  k.box(.40, .060, .10, C.kiD, at(0, .160, .485)); k.box(.40, .052, .10, C.kiD, at(0, .0915, .565));                                      // 階
   for (const s of [-1, 1]){ k.box(.030, .15, .030, C.shu, at(s*.445, .295, .415)); k.box(.036, .020, .036, C.kin, at(s*.445, .378, .415)); k.box(.022, .15, .022, C.shu, at(s*.445, .295, -.33)); for (const y of [.265, .335]) k.box(.016, .014, .74, C.shu, at(s*.445, y, .045)); for (const y of [.265, .335]) k.box(.17, .014, .016, C.shu, at(s*.355, y, .415)); k.box(.022, .13, .022, C.shu, at(s*.268, .285, .415)); }   // 高欄
   const Y0 = .222, Y1 = .665, zF = .14, zB = -.30;
   for (const s of [-1, 1]) for (const zz of [zF, zB]) k.box(.046, Y1 - Y0, .046, C.shu, at(s*.265, (Y0 + Y1)/2, zz));
   for (const zz of [zF, zB]){ k.box(.60, .040, .052, C.shu, at(0, Y1 - .019, zz)); k.box(.56, .030, .050, C.shu, at(0, Y0 + .014, zz)); } for (const s of [-1, 1]){ k.box(.056, .036, .46, C.shu, at(s*.265, Y1 - .0205, (zF + zB)/2)); k.box(.018, Y1 - Y0 - .012, .42, 0xf2e6cf, at(s*.262, (Y0 + Y1)/2, (zF + zB)/2)); k.box(.030, .022, .424, C.shu, at(s*.262, .44, (zF + zB)/2)); }   // 横木は、壁の内と外の両方に同じだけ出す（面をそろえると、ちらつく）
   k.box(.52, Y1 - Y0 - .012, .018, 0xf2e6cf, at(0, (Y0 + Y1)/2, zB)); for (const s of [-1, 1]) k.box(.075, Y1 - Y0 - .012, .018, 0xf2e6cf, at(s*.206, (Y0 + Y1)/2, zF - .004));
   k.box(.36, .034, .040, C.ki, at(0, .585, zF)); k.box(.357, .080, .016, C.kiL, at(0, .628, zF - .004)); for (const s of [-1, 1]) k.box(.030, .36, .042, C.ki, at(s*.166, .405, zF)); k.box(.33, .02, .042, C.ki, at(0, .236, zF));   // 戸の枠
-  for (const s of [-1, 1]){ k.box(.040, .62, .040, C.shu, at(s*.375, .43, .655)); k.box(.064, .05, .064, C.ishiD, at(s*.375, .135, .655)); k.box(.030, .034, .54, C.shu, at(s*.375, .700, .40, .10)); }   // 向拝の柱
+  for (const s of [-1, 1]){ k.box(.040, .62, .040, C.shu, at(s*.375, .43, .655)); k.box(.092, .085, .092, C.ishiD, at(s*.375, .0325, .655), .010); k.box(.066, .100, .066, C.ishi, at(s*.375, .112, .655)); k.box(.030, .034, .54, C.shu, at(s*.375, .700, .40, .10)); }   // 向拝の柱。礎石は、石の壇の外なので、地面から立てる
   k.add(beam(.92, .046, .046, {n:8, dy:x=>.016*Math.pow(Math.abs(x)/.46, 2)}), C.shu, at(0, .742, .655)); for (const s of [-1, 1]) k.box(.05, .02, .05, C.kin, at(s*.375, .772, .655));
   for (const s of [-1, 1]) k.add(polys([[[s*.262, .66, zF + .02], [s*.262, .66, zB - .02], [s*.262, 1.02, -.06]]].map(f=>s > 0 ? f : f.slice().reverse())), 0xf2e6cf);   // 妻の壁
   k.mesh({snow:1, ao:.55, mott:.16}, S);

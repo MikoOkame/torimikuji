@@ -39,15 +39,16 @@ class Kuji {
   }
 }
 
-/* ---- 枝の結び目：枝に巻いた帯と、前で交わる二本の端。刷った朱が少しだけのぞく ---- */
+/* ---- 枝の結び目：枝に巻いた帯と、前で交わる二本の端。刷った朱が少しだけのぞく。q は結ぶ所（EDA.slots）。帯は枝の芯 q.c を囲み、枝の向き q.d に合わせる ---- */
 const knotGeo = {};
-function makeKnot(r){
+function makeKnot(q){
   if (!knotGeo.g){ const k = new Kit(), P = 0xfffaf0, P2 = 0xf1e8d8, R = 0xd0523f;
     const tail = (s, L, tw)=>{ const w = .0135, n = 6, pt = i=>{ const t = i/n; return [s*(.004 + t*t*.018 + t*.010), -.004 - t*L, Math.sin(t*2.4 + tw)*.006]; }, q = (i, x0, x1, col, z = 0)=>{ const a = pt(i), b = pt(i + 1), f = [[a[0] + x0, a[1], a[2] + z], [b[0] + x0, b[1], b[2] + z], [b[0] + x1, b[1] - .002, b[2] + .002 + z], [a[0] + x1, a[1] - .002, a[2] + .002 + z]]; k.add(polys(z ? [f] : [f, f.slice().reverse()]), col); };
       for (let i = 0; i < n; i++){ q(i, -w, w, i%2 ? P : P2); q(i, -w*.76, -w*.62, R, .0008); if (s > 0 && i > 2) q(i, -w*.25, w*.45, i === 4 ? R : 0xdc7a68, .0008); } };
     tail(-1, .088, .3); tail(1, .076, 1.4); k.box(.031, .025, .015, P, at(0, .002, .004, 0, 0, .35), .005); k.box(.027, .017, .010, P2, at(.002, .004, .012, 0, 0, -.55), .004); knotGeo.g = k.geo();
     const g = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); g.rotateZ(Math.PI/2); knotGeo.obi = g; knotGeo.mat = nuru(new THREE.MeshLambertMaterial({color:0xffffff, vertexColors:true, side:THREE.DoubleSide, emissive:0x4a443e})); knotGeo.mat2 = nuru(new THREE.MeshLambertMaterial({color:0xf6efe0, side:THREE.DoubleSide, emissive:0x3a3632})); }
-  const g = new THREE.Group(), m = new THREE.Mesh(knotGeo.g, knotGeo.mat), o = new THREE.Mesh(knotGeo.obi, knotGeo.mat2), R = r*1.10 + .0025; o.scale.set(.027, R, R); m.position.z = R + .002; for (const q of [m, o]){ q.castShadow = true; g.add(q); } return g;
+  const g = new THREE.Group(), k = new THREE.Group(), m = new THREE.Mesh(knotGeo.g, knotGeo.mat), o = new THREE.Mesh(knotGeo.obi, knotGeo.mat2), R = q.r*1.10 + .0025;
+  o.scale.set(.027, R, R); o.quaternion.setFromUnitVectors(v3(1, 0, 0), q.d); o.position.copy(q.c).sub(q.p); m.position.z = R + .002 - q.r*.4; k.add(m); g.add(k, o); for (const e of [m, o]) e.castShadow = true; g.position.copy(q.p); g.userData = {k, m}; return g;
 }
 
 /* ---- 舞うもの：雪のかけら・梅の花びら・金の紙 ---- */

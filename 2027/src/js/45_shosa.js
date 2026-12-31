@@ -180,13 +180,13 @@ const minna = c=>[c.b, ...c.mates];
 async function haneru(b, h = .10, sec = .46){ const y = b.pos.y; b.play('hop_big', {loop:false, fade:.04, speed:CLIP.hop_big.duration/sec}); await tween(sec, (_, k)=>{ b.g.position.y = y + Math.sin(k*Math.PI)*h; }); b.g.position.y = y; b.ashioto(); }
 // 体を傾ける（p 前へ＋、r 横）。鳥の足もとが軸
 const katamuku = (b, p, r = 0, sec = .2, ease = smooth)=>{ const m = b.m.rotation, p0 = m.x, r0 = m.z; return tween(sec, k=>{ m.x = lerp(p0, p, k); m.z = lerp(r0, r, k); }, ease); };
-/* 鈴緒に飛びついて、ぶら下がる。鳥の場所は、縄が決める */
+/* 鈴緒に飛びついて、ぶら下がる（ゆき）。鳥の場所は、縄が決める */
 async function burasagaru(b, {s = .300, sec = 1.9, furi = 1.15} = {}){
   const p = b.pos.clone(); b.play('hop_big', {loop:false, fade:.04, speed:1.2}); b.face(.45, 0, 0, 14); const y1 = HIMO.TOP.y - s - .1888*b.s; await tween(.24, (_, k)=>{ b.g.position.y = lerp(p.y, y1, 1 - (1 - k)*(1 - k)); });
-  HIMO.tsuru(b, s); b.play('flying', {fade:.12, speed:1.5}); katamuku(b, -.42, 0, .25); HIMO.push(.25, -furi); SND.suzu(0); yukiOchi(6); await wait(sec*.34); SND.suzu(1); yukiOchi(3); b.eye = 'shut'; HIMO.push(-.3, -furi*.4); await wait(sec*.38); SND.suzu(2); await wait(sec*.28 - .12); b.play('idle', {fade:.12}); await wait(.12);
+  HIMO.tsuru(b, s); b.eye = 'yarare'; b.play('flying', {fade:.12, speed:1.5}); katamuku(b, -.42, 0, .25); HIMO.push(.25, -furi); SND.suzu(0); yukiOchi(6); await wait(sec*.34); SND.suzu(1); yukiOchi(3); HIMO.push(-.3, -furi*.4); await wait(sec*.38); SND.suzu(2); await wait(sec*.28 - .12); b.play('idle', {fade:.12}); await wait(.12);
   HIMO.tsuru(null); const a = b.pos.clone(); b.eye = null; katamuku(b, 0, 0, .3); b.play('hop', {loop:false, fade:.06, speed:1.2}); await tween(.30, (_, k)=>b.g.position.set(lerp(a.x, p.x, k), lerp(a.y, p.y, k*k), lerp(a.z, p.z, k))); b.ashioto(1.4); b.face(0, 0, 0, 9); b.play('sit', {fade:.10});
 }
 /* 引きずってきた紙を放す。前の端が、床へ倒れる */
 function oku(sec = .22){ hanasu(); SND.kami(1); const g = kuji.g, p = g.position.clone(), q = g.quaternion.clone(), y = v3(0, 1, 0).applyQuaternion(q); y.y = 0; y.normalize(); const x = v3(1, 0, 0).applyQuaternion(q); x.y = 0; x.normalize(); const e = new QT().setFromRotationMatrix(new M4().makeBasis(x, y, v3().crossVectors(x, y))), h = .030; return tween(sec, (_, k)=>{ const m = k*k*.055; g.position.set(p.x - y.x*m, lerp(p.y, h, k*k), p.z - y.z*m); g.quaternion.slerpQuaternions(q, e, k*k); }); }
 /* 踏んばる：足をすべらせながら引く。紙は動かない */
-async function funbaru(b, n = 3){ for (let i = 0; i < n; i++){ SND.kami(1); b.face(.10, 0, i%2 ? .22 : -.22, 16); await katamuku(b, -.30, i%2 ? .07 : -.07, .13, easeOut); await wait(.10); await katamuku(b, -.06, 0, .12); } b.face(0, 0, 0, 10); }
+async function funbaru(b, n = 3){ const e = b.eye; b.eye = 'yarare'; for (let i = 0; i < n; i++){ SND.kami(1); b.face(.10, 0, i%2 ? .22 : -.22, 16); await katamuku(b, -.30, i%2 ? .07 : -.07, .13, easeOut); await wait(.10); await katamuku(b, -.06, 0, .12); } b.eye = e; b.face(0, 0, 0, 10); }

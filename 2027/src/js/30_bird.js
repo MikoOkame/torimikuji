@@ -6,7 +6,7 @@ const b64buf = s=>{ const b = atob(s), u = new Uint8Array(b.length); for (let i 
 const loadImg = src=>new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = src; });
 async function loadBirds(){
   const [g, eye, kari, ...skins] = await Promise.all([new Promise((res, rej)=>new GLTFLoader().parse(b64buf(DATA.glb), '', res, rej)), loadImg('data:image/png;base64,' + DATA.eye), DATA.kari ? loadImg('data:image/jpeg;base64,' + DATA.kari) : null, ...IDS.map(id=>DATA.skin[id] ? loadImg('data:image/jpeg;base64,' + DATA.skin[id]) : null)]);
-  GL = g; for (const c of g.animations) CLIP[c.name] = c; V2 = BirdV2(THREE, g, {clone:cloneSkinned, eye});
+  GL = g; for (const c of g.animations) CLIP[c.name] = c; V2 = BirdV2(THREE, g, {clone:cloneSkinned, eye}); for (const k in V2.EYES) menuri(V2.EYES[k]);
   const tex = im=>{ const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; }, kt = kari && tex(kari);
   IDS.forEach((id, i)=>{ SKIN[id] = nuru(new THREE.MeshLambertMaterial(skins[i] ? {map:tex(skins[i])} : {map:kt, color:BIRDS[id].kari}), true); });
 }

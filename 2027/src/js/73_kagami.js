@@ -42,12 +42,12 @@
   }
   /* ゆきは小さい。下から塔のまわりを上っていき、てっぺんを行きすぎて、落ちてくる */
   async function yuki(){
-    const i = 4, b = HOME.shimaenaga, p = dan(i, false), z = MARK.z + .42; b.m.rotation.set(0, 0, 0); b.set(v3(-.85, .12, z + .1), 1.3); b.ue = 1; b.g.visible = true; const y = HOME.mejiro; y.ou(()=>b.pos, 9);
-    await b.tobu([b.pos.clone(), v3(-.05, .30, z), v3(.27, .52, z), v3(-.02, .72, z), v3(-.27, .90, z), v3(-.05, 1.12, z), v3(.10, 1.34, z - .15), p.clone().add(v3(0, .42, .02))], 1.95, {yaw:0, speed:3.4, ease:t=>t}); y.ou(null, 12); b.eye = 'blank'; b.play('sit', {fade:.16}); tween(.30, q=>{ b.m.rotation.x = NEKASE*q; }); await tween(.30, (_, q)=>{ b.g.position.y = p.y + .42*(1 - q*q); }); await chakuza(b, i, 1.25, 0); wait(.5).then(()=>{ b.eye = null; });
+    const i = 4, b = HOME.shimaenaga, p = dan(i, false), z = MARK.z + .42; b.m.rotation.set(0, 0, 0); b.set(v3(-.85, .12, z + .1), 1.3); b.ue = 1; b.eye = 'yarare'; b.g.visible = true; const y = HOME.mejiro; y.ou(()=>b.pos, 9);
+    await b.tobu([b.pos.clone(), v3(-.05, .30, z), v3(.27, .52, z), v3(-.02, .72, z), v3(-.27, .90, z), v3(-.05, 1.12, z), v3(.10, 1.34, z - .15), p.clone().add(v3(0, .42, .02))], 1.95, {yaw:0, speed:3.4, ease:t=>t}); y.ou(null, 12); b.play('sit', {fade:.16}); tween(.30, q=>{ b.m.rotation.x = NEKASE*q; }); await tween(.30, (_, q)=>{ b.g.position.y = p.y + .42*(1 - q*q); }); await chakuza(b, i, 1.25, 0); wait(.5).then(()=>{ b.eye = null; });
   }
   async function daidai(){
     const h = HOME.shimaenaga; DAI.on = true; DAI.y = 1.5; dai.visible = true; h.face(.42, 0, 0, 7);
-    await tween(.62, (_, k)=>{ DAI.y = 1.5*(1 - k*k); DAI.r = k*5; }); h.face(-.13, 0, 0, 20); keru(4, 1.5, 1.15); for (const b of TORI()) b.eye = 'blank'; SND.kon(1); SND.fusa(.62, 1.1); KYOKU.naru([['tsuzumi', 67, 0, .2, 84]]);
+    await tween(.62, (_, k)=>{ DAI.y = 1.5*(1 - k*k); DAI.r = k*5; }); h.face(-.13, 0, 0, 20); keru(4, 1.5, 1.15); for (const b of TORI()) b.eye = b === h ? 'yarare' : 'blank'; SND.kon(1); SND.fusa(.62, 1.1); KYOKU.naru([['tsuzumi', 67, 0, .2, 84]]);
     tween(.40, (_, k)=>{ DAI.y = .115*4*k*(1 - k); DAI.r = 5 + k*1.28; }).then(()=>{ keru(4, .7); SND.fusa(.62, .6); });
   }
   const kime = ()=>Object.assign(S(.72, yoko() ? 2.20 : 1.86, -.075), yoko() ? {oy:.055} : null), OTTO = [84, 96, 22, 34];                          // 翼を横へ張って、釣り合いを取る

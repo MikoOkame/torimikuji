@@ -29,7 +29,7 @@ async function open(browser, size = {width:390, height:844}){
 async function hiku(t, ids, n){                            // 続けて引く。画像はウソとスズメで見る。五羽目を結ぶと、枝の前へ戻らずに、お祝いが始まる
   for (const id of ids){
     await t.tori(id); let s = await t.st(); ok(id + ' を押すと始まる', s.s === 'trip', s.s); await t.until(s=>s.wait); s = await t.st(); ok(id + ' お賽銭を待つ', s.s === 'coin' && s.say === 'お賽銭', s.say);
-    await t.tap(); await t.step(.1); if (id === 'yamagara') ok('芝居の間は © が引っこむ', !(await t.sita()).on); await t.tap(); s = await t.until(s=>s.wait); ok(id + ' 開くのを待つ', s.s === 'open' && s.say === 'ひらく', s.say); await t.tap(); await t.until(s=>s.acts);
+    await t.tap(); await t.step(.1); if (id === 'yamagara') ok('芝居の間は © が引っこむ', !(await t.sita()).on); await t.tap(); const me = new Set(); s = await t.until(s=>s.wait, 52, 1.2, async ()=>{ me.add(await t.page.evaluate(id=>__g.HOME[id].eye, id)); }); ok(id + ' 開くのを待つ', s.s === 'open' && s.say === 'ひらく', s.say); ok(id === 'shimaenaga' ? 'ゆきは、頑張る所でやられ目になる' : id + ' は、やられ目を使わない', me.has('yarare') === (id === 'shimaenaga'), [...me].filter(e=>e).join('・')); await t.tap(); await t.until(s=>s.acts);
     if (id === 'uso' || id === 'suzume'){ const g = await t.gazo(); ok(id + ' 画像', g === '1080×1350', g); }
     await t.push('bTie'); n++; s = await t.until(s=>n < 5 ? s.s === 'home' : s.s === 'iwai'); ok(id + ' 枝に結んだ', s.log === n && s.musubi === n && s.birds === 5, `${s.log} 枚・結び目 ${s.musubi}・鳥 ${s.birds}`);
   }

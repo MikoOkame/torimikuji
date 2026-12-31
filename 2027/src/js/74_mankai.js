@@ -3,12 +3,12 @@
    ===================================================================== */
 {
   let H = null, U = null, J = null; const Zp = v3(0, 0, 1), M = new M4(), Q0 = new QT(), nul = new M4().makeScale(0, 0, 0), IRO = c=>c < .26 ? 0xf3a3b4 : c < .48 ? 0xe97f98 : c < .78 ? 0xf8c4cd : c < .88 ? 0xdd6482 : 0xfdebee;
-  /* 咲く所：枝・小枝・画面の外の枝に、もとの花のすき間を埋めるように置く。鳥と名札の場所は空ける（EDA.hana.busy） */
+  /* 咲く所：枝・小枝・画面の外の枝に、もとの花のすき間を埋めるように置く。鳥と名札の場所（busy）と、結んだ紙（ataru）はよける */
   function tsukuru(){
-    const {geo, mat, all, tips, far, busy} = EDA.hana, L = [], oku = (p, d, s, r)=>{ if (!busy(p.x, p.y) && L.every(q=>q.p.distanceToSquared(p) > r*r)) L.push({p, q:new QT().setFromUnitVectors(Zp, d.normalize()).multiply(new QT().setFromAxisAngle(Zp, hash(s)*6)), s:.88 + hash(s + 1)*.62, c:hash(s + 2), t:9}); };
+    const {geo, mat, all, tips, far, busy, ataru} = EDA.hana, K = [...musubi.keys()].map(slotOf), L = [], oku = (p, d, s, r)=>{ d.normalize(); if (!busy(p.x, p.y) && !K.some(q=>ataru(q, p, .033*(.88 + hash(s + 1)*.62), d.z)) && L.every(q=>q.p.distanceToSquared(p) > r*r)) L.push({p, q:new QT().setFromUnitVectors(Zp, d).multiply(new QT().setFromAxisAngle(Zp, hash(s)*6)), s:.88 + hash(s + 1)*.62, c:hash(s + 2), t:9}); };
     all.forEach(([cv, r], w)=>{ for (let j = 0; j < 190; j++){ const t = .10 + j/190*.90, a = lerp(-1.1, 1.25, hash(j*3 + w*700)), R = r(t) + .006 + hash(j*3 + 1 + w*700)*.030, p = cv.getPointAt(Math.min(1, t)); oku(p.add(v3(0, Math.sin(a)*R, Math.cos(a)*R*.9)), v3((hash(j + 5 + w*90) - .5)*1.1, Math.sin(a)*.9, .8), 1000 + j + w*400, .030); } });
     tips.forEach(([c], i)=>{ for (let j = 0; j < 13; j++){ const p = c.getPointAt(Math.min(1, .22 + j*.066)), a = hash(i*31 + j)*TAU; oku(p.add(v3(Math.cos(a)*.020, Math.sin(a)*.020, .006 + hash(i*31 + j + 7)*.014)), v3(Math.cos(a)*.7, Math.sin(a)*.7, .85), 2000 + i*20 + j, .026); } });
-    far.forEach((c, i)=>{ for (let j = 0; j < 46; j++){ const p = c.getPointAt(Math.min(1, .16 + j*.0185)), a = hash(i*77 + j)*TAU; oku(p.add(v3(Math.cos(a)*.028, Math.sin(a)*.028, .012)), v3(Math.cos(a)*.7, Math.sin(a)*.7, .85), 3000 + i*60 + j, .030); } });
+    far.forEach((c, i)=>{ for (let j = 0; j < 46; j++){ const p = c.getPointAt(Math.min(1, .16 + j*.0185)), a = hash(i*77 + j)*TAU; oku(p.add(v3(Math.cos(a)*.028, Math.sin(a)*.028, .015)), v3(Math.cos(a)*.7, Math.sin(a)*.7, .85), 3000 + i*60 + j, .030); } });
     H = {m:hanaMesh(L, geo, mat, EDA.g), L, k:0, live:false}; H.L.forEach((o, i)=>H.m.setMatrixAt(i, nul)); H.m.castShadow = true;
     /* 頭の上の枝。画面の左上と右上の角から出る。大きさは、角からの長さを 1 とした割合で作り、置く時に画面に合わせる（oku2） */
     U = new THREE.Group(); U.visible = false; scene.add(U); U.userData.e = [-1, 1].map(s=>{
