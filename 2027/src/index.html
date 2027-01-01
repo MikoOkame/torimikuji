@@ -75,6 +75,18 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 #photo div{display:flex;gap:16px}
 
 #veil{position:fixed;inset:0;background:#4a5788;transition:opacity .9s;pointer-events:none;display:grid;place-items:center;text-align:center;padding:2em;line-height:2}
+/* 読み込み中：やまが、くじをくわえて羽ばたく。作りは羽結びの読み込み画面と同じ（N、2027-01-01）。組み立ての間は処理が詰まるので、止まらずに動ける transform と opacity だけで動かす。
+   八枚は一本の帯にせず、重ねて順に見せる（iPhone は、詰まっている間に帯の続きを塗れず、鳥が半分に切れる）。0 にすると塗られないことがあるので .001 で止める */
+#yomi .tori{position:relative;width:min(52vw,32vh);aspect-ratio:1;margin:0 auto;animation:yomi-yure 1.9s ease-in-out infinite alternate}
+#yomi img{position:absolute;inset:0;width:100%;height:100%;opacity:.001;animation:yomi-hane .96s linear infinite;will-change:opacity}
+#yomi p{margin:1.6vh 0 0;font-size:clamp(15px,2.1vh,20px);line-height:1;letter-spacing:.2em;text-indent:.2em}
+#yomi b{display:inline-block;width:.62em;margin-right:.1em;letter-spacing:0;text-indent:0;font-weight:inherit;opacity:.001;animation:yomi-ten1 2s linear infinite;will-change:opacity}
+#yomi b:nth-child(2){animation-name:yomi-ten2} #yomi b:nth-child(3){animation-name:yomi-ten3}
+@keyframes yomi-yure{from{transform:translate(-1%,3%)}to{transform:translate(2%,-3%)}}
+@keyframes yomi-hane{0%,12.5%{opacity:1}12.52%,100%{opacity:.001}}
+@keyframes yomi-ten1{0%,4%{opacity:.001}16%,86%{opacity:1}98%,100%{opacity:.001}}
+@keyframes yomi-ten2{0%,24%{opacity:.001}36%,86%{opacity:1}98%,100%{opacity:.001}}
+@keyframes yomi-ten3{0%,44%{opacity:.001}56%,86%{opacity:1}98%,100%{opacity:.001}}
 @media (min-aspect-ratio:95/100){ #title{width:min(26vw,33vh);right:max(3.5vw,calc(50vw - 64vh))} #title small{font-size:min(2vw,2.9vh)} #acts{right:50%} #acts.naka{right:0} }   /* 横長はくじが右なので、ボタンは鳥の側に置く */
 @media (min-aspect-ratio:95/100) and (max-height:500px){ #mou{left:calc(50% + 187px);bottom:calc(var(--sb) + 32px)} }   /* 背の低い横長では、演目の札を文の右へ逃がす（名札に掛かる） */
 </style>
@@ -92,12 +104,16 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 <button id="snd"></button>
 <p id="cr" class="off"></p>
 <div id="photo" hidden><img id="shot" alt=""><p id="hold"></p><div><button id="bShare" class="fuda"></button><button id="bClose" class="fuda"></button></div></div>
-<div id="veil">鳥みくじ</div>
+<div id="veil"><div id="yomi"><div class="tori">{{yomi}}</div><p>{{yomiBun}}<b>・</b><b>・</b><b>・</b></p></div></div>
+<script>
+/* 読み込み中の画面が、鳥ごと画面に出てから組み立てを始める（長くても 1.2 秒）。始めたあとは、新しい絵が塗られない */
+window.__yomi = Promise.race([new Promise(r=>setTimeout(r, 1200)), Promise.all([...document.querySelectorAll('#yomi img')].map(i=>i.decode().catch(()=>{}))).then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(r, 30)))))]);
+</script>
 <script>
 <!--@js-->
 </script>
 <script>window.__DATA = {{data}};</script>
 <script>{{three}}</script>
-<script>ToriMikuji(window.__DATA);</script>
+<script>window.__yomi.then(()=>ToriMikuji(window.__DATA));</script>
 </body>
 </html>

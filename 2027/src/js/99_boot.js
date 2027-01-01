@@ -28,8 +28,10 @@ async function boot(){
   const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); yokeru(); for (const id of IDS) fuda(id, false); saita();
   document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && SAVE.hoka) location.reload(); else asa(); }); setInterval(asa, 1000);      // 別のタブで引いていたら、開き直して読む（こちらの古い記録で上書きしない）
   canvas.addEventListener('webglcontextlost', e=>{ e.preventDefault(); setTimeout(()=>{ if (renderer.getContext().isContextLost()) location.reload(); }, 3000); }); canvas.addEventListener('webglcontextrestored', ()=>location.reload());   // 描画が落ちたら開き直す（戻る合図が来ない時も、三秒で）。引いたくじは残っている
-  ieHe(); frame(0); renderer.compile(scene, camera); $('veil').classList.add('off'); setTimeout(KYOKU.shitaku, 900);
-  let last = performance.now(); const loop = now=>{ requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden) return; hakaru(ms); frame(Math.min(.05, ms/1000)); };
+  ieHe(); frame(0); renderer.compile(scene, camera);
+  // 読み込み中の画面は、三枚続けて描けてから消す（最初の一枚のあとにも一度詰まる。その前に消し始めると、消えかけで止まる）。消えたら中身も外す
+  let mai = 3; const akeru = ()=>{ $('veil').classList.add('off'); setTimeout(()=>$('veil').replaceChildren(), 1000); setTimeout(KYOKU.shitaku, 900); }; if (STEP) akeru();
+  let last = performance.now(); const loop = now=>{ requestAnimationFrame(loop); const ms = now - last; last = now; if (document.hidden) return; hakaru(ms); frame(Math.min(.05, ms/1000)); if (mai && !--mai) akeru(); };
   if (!STEP) requestAnimationFrame(loop);
 }
 window.__g = {SND, KYOKU, KOE, SUI, HIMO, UI, draw, drawKuji, drawUra, Kuji, kuji, coin, makeKnot, fly, UN, IDS, BIRDS, fit, today, Bird, hatch, tween, wait, scene, camera, renderer, CAM, GA, SHOT, CLK, birds, HOME, EDA, JIN, SAVE, SCRIPT, THREE, HOLD, POS, MARK, camSet, camGo, frame, paint, key, hemi, rim, v3, fromScreen, onScreen, erabu, touched, musubiHe, openPhoto, closePhoto, shoot, shootIwai, iwau, iwaiOwari, IWAI, erabuEnmoku, sugata, goon, yamaon, skyU, musubu, musubi, fuda, photoShot, kekkaShot, kuwae, camApply, hakaru,

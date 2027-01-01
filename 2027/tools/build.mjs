@@ -54,6 +54,8 @@ const icon = d=>`<link rel="icon" type="image/png" sizes="48x48" href="${d}icon-
 let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
 const put = (k, v)=>{ if (!html.includes(k)) throw new Error('src/index.html に ' + k + ' が無い'); html = html.replace(k, ()=>v); };
 put('<!--@js-->', js); put('<!--@ogp-->', ogp + '\n' + icon('')); put('{{data}}', DATA); put('{{three}}', fs.readFileSync(path.join(root, 'vendor/three-bundle.js'), 'utf8'));
+const yomi = fs.readdirSync(path.join(root, 'assets/yomi')).filter(f=>f.endsWith('.webp')).sort(); if (yomi.length !== 8) throw new Error('読み込み中の鳥が八枚ない：node tools/yomikomi.mjs');
+put('{{yomi}}', yomi.map((f, i)=>`<img alt="" style="animation-delay:${(-.96 + i*.12).toFixed(2)}s" src="data:image/webp;base64,${b64(rd('assets/yomi', f))}">`).join('')); put('{{yomiBun}}', fumi.yomi);
 put('{{font500}}', b64(rd('assets/font/ShipporiMinchoB1-500.woff2'))); put('{{font800}}', b64(rd('assets/font/ShipporiMinchoB1-800.woff2')));
 fs.writeFileSync(path.join(root, 'index.html'), html);
 
