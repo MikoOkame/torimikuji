@@ -1,7 +1,7 @@
 /* =====================================================================
    お祝い：五羽とも引いて結んだ日に、四つの演目から一つ（N、2026-12-31）
      kagami 鳥の鏡餅（73_kagami.js）　mankai 満開（74_mankai.js）　hinode 初日の出（76_hinode.js）　omairi 五羽参り（77_omairi.js）
-   どれも二十秒足らずで、五つ続く見せ場 → 山場 → 最後の絵、の順にそろえてある。五つの見せ場は、曲の拍に乗せる。触れると早送り（旅と同じ）
+   どれも二十秒足らずで、五つ続く見せ場 → 山場 → 最後の絵、の順にそろえてある。五つの見せ場は、曲の拍に乗せる。早送りのボタンは旅と同じに効く。始まる時は、いつも等速に戻す
    演目が持つもの：en() 芝居、shot() 最後の絵の構図、sha() 画像の構図（鳥の姿も決める。戻り値はカメラと、描く前後にすること）、kata() 片づけ、fuchi 画像に白いふちを付けるか
    ===================================================================== */
 const IWAI = {}; let MAI = null, HARE = null;             // MAI：いまの演目。HARE：その日付と、五羽の運勢（途中で日付が変わっても変わらないように、始める時に控える）
@@ -12,9 +12,9 @@ const goha = ()=>IDS.map(id=>HOME[id]);
 const kiru = s=>{ CAM.tw = CAM.free = null; camSet(s); };
 
 async function iwau(){
-  const w = SAVE.iwai; MAI = w.k; HARE = {day:w.day, un:Object.fromEntries(IDS.map(id=>[id, id === 'uso' ? DAIKICHI : SAVE.of(id).un]))}; STATE = 'trip'; CLK.speed = 1; UI.home(false);
+  const w = SAVE.iwai; MAI = w.k; HARE = {day:w.day, un:Object.fromEntries(IDS.map(id=>[id, id === 'uso' ? DAIKICHI : SAVE.of(id).un]))}; STATE = 'trip'; HAYA = false; UI.home(false);
   for (const b of goha()){ b.free = false; b.mite = null; b.eye = null; b.face(); b.play('idle', {fade:.25}); }
-  await IWAI[MAI].en(); SAVE.mita(w); STATE = 'iwai'; CLK.speed = 1; kiru(IWAI[MAI].shot()); UI.acts(true);
+  await IWAI[MAI].en(); SAVE.mita(w); STATE = 'iwai'; UI.haya(); kiru(IWAI[MAI].shot()); UI.acts(true);
 }
 async function iwaiOwari(){
   if (STATE !== 'iwai') return; STATE = 'trip'; UI.acts(false); await shimeru(); IWAI[MAI].kata(); MAI = null; edaHe(); kiru(SHOT.home); akeru(); ieHe();

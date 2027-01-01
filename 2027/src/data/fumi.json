@@ -17,7 +17,8 @@
     "save": "保存",
     "hold": "長押しで保存",
     "close": "もどる",
-    "sound": "音"
+    "sound": "音",
+    "fast": "早送り"
   },
   "share": {
     "text": "{bird}が{rank}を引いてきた。 #鳥みくじ",

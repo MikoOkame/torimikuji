@@ -29,9 +29,10 @@ const markShot = c=>({at:v3(0, .13*c.b.s, MARK.z), w:SCRIPT[c.id].wide, h:.74, y
 SHOT.home = {at:v3(0, 1.17, .9), w:1.30, h:2.3, yaw:0, el:.012, oy:-.055, ox:0};
 const shaShot = c=>({at:v3(c.mates.length ? -.04 : 0, .29, -1.36), w:c.mates.length ? 1.0 : .79, h:1.02, yaw:c.mates.length ? .56 : .52, el:.15, oy:-.075, ox:0});   // 門松と鳥居の柱が入らない向き
 
-/* ---- 触れるのを待つ／早送り ---- */
-const fureru = ()=>new Promise(r=>{ CLK.speed = 1; TAP = r; });
-function touched(){ SND.init(); if (TAP){ const r = TAP; TAP = null; r(); } else if (STATE === 'trip') CLK.speed = 3.2; }
+/* ---- 触れるのを待つ／早送り。早送りは右上のボタンだけで入り切りする。画面に触れても速くならない（N、2027-01-01）。切るまで続き、効くのは鳥の芝居の間だけ ---- */
+let HAYA = false; const hayai = ()=>HAYA && STATE === 'trip' && !TAP;
+const fureru = ()=>new Promise(r=>{ TAP = r; });
+function touched(){ SND.init(); if (TAP){ const r = TAP; TAP = null; r(); } }
 
 /* ---- 結び目 ---- */
 const musubi = new Map();
@@ -68,7 +69,7 @@ function prepare(c){
   drawKuji(f.image, c.id, c.un, day, {mae:nao}); drawUra(u.image); f.needsUpdate = u.needsUpdate = true; kuji.kakusu(true);
 }
 async function hiraku(c){
-  kuji.kakusu(false); UI.onoff(false);                                        // くじの角に重なるので、開いている間は引っこめる
+  kuji.kakusu(false); UI.onoff(false); UI.haya();                                        // くじの角に重なるので、開いている間は引っこめる
   const A0 = CAM.aspect, {cam, ga} = kekkaShot(c); camGo(cam, 1.15); const a = {x:GA.x, y:GA.y, h:GA.h, f:kuji.fold, r:GA.rate}; if (ga.rate){ GA.rate = (CAM.d + OKU)/CAM.d; a.r = GA.rate; } SND.hiraku(1.05/CLK.speed);
   await tween(1.05, (k, t)=>{ GA.x = lerp(a.x, ga.x, k); GA.y = lerp(a.y, ga.y, k); GA.h = lerp(a.h, ga.h, k); if (ga.rate) GA.rate = lerp(a.r, ga.rate, k); const q = sstep(.05, .92, t); kuji.set(a.f*(1 - q)); if (!(c.naosu && c.again)) kuji.flip = Math.PI*(1 - sstep(.04, .46, t)); });
   if (CAM.aspect !== A0) layout();      // ひらいている間に、画面の向きが変わった
@@ -112,13 +113,13 @@ async function mouIchido(c){
   kuji.set(1); kuji.flip = Math.PI; HOLD.mode = null; scene.attach(kuji.g); kuji.g.visible = true; kuji.g.position.copy(from); kuji.g.rotation.set(0, 0, 0); kuji.g.scale.setScalar(.35);
   camGo(markShot(c), 1.3); GA.x = 0; GA.y = yoko() ? .40 : .30; GA.h = yoko() ? .62 : 1.10*CAM.aspect; GA.rate = null; GA.tilt = 0; GA.sway = 1;
   /* 鳥が先に降りて、紙は後を追う。枝の鳥のくちばしより手前へ離してから下ろす（まっすぐ下ろすと、枝の鳥と、降りていく鳥を突き抜ける） */
-  const A = wait(.90).then(()=>{ const G = ageru(1.0); GA.via = TEMAE; return G; }); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; CLK.speed = 1; STATE = 'result'; await hiraku(c);
+  const A = wait(.90).then(()=>{ const G = ageru(1.0); GA.via = TEMAE; return G; }); await c.b.deru(); await SCRIPT[c.id].kuru(c); await A; if (c.later) await c.later; STATE = 'result'; await hiraku(c);
 }
 
 /* ---- 枝に結ぶ ---- */
 const TEMAE = 1.22;                                       // 枝の鳥のくちばしより手前。ここを通して、結ぶ所の真正面から枝へ入れる
 async function musubiHe(){
-  const c = NOW; if (!c || STATE !== 'result') return; STATE = 'trip'; UI.acts(false); const rec = c.rec, q = slotOf(rec);
+  const c = NOW; if (!c || STATE !== 'result') return; STATE = 'trip'; UI.acts(false); UI.haya(); const rec = c.rec, q = slotOf(rec);
   for (const b of minna(c)){ b.eye = null; b.face(.30, 0, 0, 6); b.play('idle'); b.mite = null; b.tojiru(); }
   /* 細く畳む → 上がる → 枝へ → 巻く */
   SND.kami(4); GA.sway = 0; const h0 = GA.h; await tween(.60, k=>{ kuji.set(k*.985); GA.h = lerp(h0, h0*.55, k); });
@@ -133,4 +134,4 @@ async function musubiHe(){
 function fuda(id, kick = true){ const r = SAVE.of(id); EDA.mark(id, r ? (id === 'uso' ? DAIKICHI : r.un) : null); if (kick && r) EDA.tags[id].userData.kv = 2.2; }
 
 /* ---- 枝の前 ---- */
-function ieHe(){ STATE = 'home'; CLK.speed = 1; for (const id of IDS){ HOME[id].free = true; HOME[id].nextIdle = Math.min(HOME[id].nextIdle, 4); } camSet(SHOT.home); UI.home(true); asa(); }
+function ieHe(){ STATE = 'home'; UI.haya(); for (const id of IDS){ HOME[id].free = true; HOME[id].nextIdle = Math.min(HOME[id].nextIdle, 4); } camSet(SHOT.home); UI.home(true); asa(); }
