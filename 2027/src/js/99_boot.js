@@ -22,7 +22,7 @@ const saita = ()=>IWAI.mankai.saki(SAVE.sorotta && !!SAVE.iwai.mi && SAVE.iwai.k
 function asa(){ if (document.hidden || STATE !== 'home' || today() === DAY) return; DAY = today(); for (const id of IDS) fuda(id, false); saita(); UI.home(true); }
 async function boot(){
   KOE.shitaku();                                            // 待たない。間に合わなくても、鳴かないだけで始められる
-  await Promise.all(['500 40px Miku', '800 40px Miku'].map(f=>document.fonts.load(f, '鳥').catch(()=>{})));
+  await Promise.race([new Promise(r=>setTimeout(r, 3000)), Promise.all(['500 40px Miku', '800 40px Miku'].map(f=>document.fonts.load(f, '鳥').catch(()=>{})))]);      // 返事が来なくても三秒で先へ進む（待ち続けると、読み込み中のまま止まる）
   await Promise.all([loadBirds(), loadKao(), loadLogo()]); buildJinja(); buildMori(); buildEda(); fit(); UI.init();
   for (const id of IDS){ const b = HOME[id] = hatch(id), P = EDA.perch[id]; b.air = true; b.set(P.p, P.yaw); }
   const log = SAVE.log; for (const r of log.slice(-EDA.slots.length)) if (r.tied) musubu(r); yokeru(); for (const id of IDS) fuda(id, false); saita();
